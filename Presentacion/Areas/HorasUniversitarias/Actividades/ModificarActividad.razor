@@ -1,0 +1,429 @@
+@page "/HoraUniversitaria/EditarActividad/{IdActividad:int}"
+@using Entidades.Generales
+@using Entidades.Modelos.HoraUniversitaria
+@using Servicios.Repositorios.HoraUniversitaria
+@using Microsoft.AspNetCore.Components
+@inject UsuarioServicios UsuarioServicios
+
+@inject ActividadServicios ActividadServicios
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JS
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-success text-white text-center rounded-top">
+                    <h3 class="mb-0 fw-bold">
+                        <i class="bi bi-pencil-square me-2"></i>
+                        Modificar Actividad
+                        @if (actividad.IdHoraUniversitaria > 0)
+                        {
+                            <span class="badge bg-light text-success ms-2">Hora Universitaria #@actividad.IdHoraUniversitaria</span>
+                        }
+                    </h3>
+                </div>
+                <div class="card-body p-4">
+                    <EditForm Model="@actividad" OnValidSubmit="@OnSubmit">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary />
+
+                        @if (!string.IsNullOrEmpty(mensajeResultado))
+                        {
+                            <div class="alert @(exito ? "alert-success" : "alert-danger") mb-4">
+                                @mensajeResultado
+                            </div>
+                        }
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-success">
+                                <i class="bi bi-type-bold me-2"></i>Nombre
+                            </label>
+                            <div class="input-group-custom">
+                                <span class="input-group-text-custom"><i class="bi bi-type-bold"></i></span>
+                                <InputText class="form-control" @bind-Value="actividad.Nombre" placeholder="Nombre de la actividad" />
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-success">
+                                <i class="bi bi-person-badge me-2"></i>Ponente
+                            </label>
+                            <div class="input-group-custom">
+                                <span class="input-group-text-custom"><i class="bi bi-person-badge"></i></span>
+                                <InputText class="form-control" @bind-Value="actividad.Ponente" placeholder="Nombre del ponente" />
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-success">
+                                <i class="bi bi-geo-alt-fill me-2"></i>Lugar
+                            </label>
+                            <div class="input-group-custom">
+                                <span class="input-group-text-custom"><i class="bi bi-geo-alt-fill"></i></span>
+                                <InputText class="form-control" @bind-Value="actividad.Lugar" placeholder="Lugar de la actividad" />
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-success">
+                                <i class="bi bi-laptop me-2"></i>Modalidad
+                            </label>
+                            <div class="input-group-custom">
+                                <span class="input-group-text-custom"><i class="bi bi-laptop"></i></span>
+                                <InputSelect class="form-select" @bind-Value="actividad.Modalidad">
+                                    <option value="">Selecciona una modalidad</option>
+                                    @foreach (var modalidad in Modalidades)
+                                    {
+                                        <option value="@modalidad">@modalidad</option>
+                                    }
+                                </InputSelect>
+                            </div>
+                        </div>
+
+                        @if (actividad.Modalidad == "Virtual" || actividad.Modalidad == "Híbrida")
+                        {
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold text-success">
+                                    <i class="bi bi-link-45deg me-2"></i>Link
+                                </label>
+                                <div class="input-group-custom">
+                                    <span class="input-group-text-custom"><i class="bi bi-link-45deg"></i></span>
+                                    <InputText class="form-control" @bind-Value="actividad.Link" placeholder="Enlace de la actividad" />
+                                </div>
+                            </div>
+                        }
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-success">
+                                <i class="bi bi-person-lines-fill me-2"></i>Docente <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group-custom">
+                                <span class="input-group-text-custom"><i class="bi bi-person-lines-fill"></i></span>
+                                <InputSelect class="form-select" @bind-Value="actividad.DocenteId" required>
+                                    <option value="">Selecciona un docente</option>
+                                    @foreach (var docente in Docentes)
+                                    {
+                                        <option value="@docente.Value">@docente.Text</option>
+                                    }
+                                </InputSelect>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-success">
+                                <i class="bi bi-clock me-2"></i>Hora
+                            </label>
+                            <div class="input-group-custom">
+                                <span class="input-group-text-custom"><i class="bi bi-clock"></i></span>
+                                <InputSelect class="form-select" @bind-Value="actividad.Hora">
+                                    <option value="">Selecciona una hora</option>
+                                    @foreach (var hora in HorasDisponibles)
+                                    {
+                                        <option value="@hora">@hora</option>
+                                    }
+                                </InputSelect>
+                            </div>
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-success btn-lg rounded-pill shadow" disabled="@guardando">
+                                @if (guardando)
+                                {
+                                    <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                    <span>Guardando...</span>
+                                }
+                                else
+                                {
+                                    <i class="bi bi-check-circle me-2"></i>
+                                    <span>Guardar Cambios</span>
+                                }
+                            </button>
+                        </div>
+                    </EditForm>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .card {
+        border-radius: 18px !important;
+        box-shadow: 0 6px 24px rgba(40, 167, 69, 0.10), 0 1.5px 8px rgba(0,0,0,0.08);
+        background: #fff;
+        overflow: hidden;
+        transition: box-shadow 0.3s, transform 0.3s;
+    }
+
+    .card-header {
+        background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%) !important;
+        border-radius: 18px 18px 0 0 !important;
+        padding: 2rem 1rem 1.2rem 1rem;
+        box-shadow: 0 2px 12px rgba(40, 167, 69, 0.10);
+        position: relative;
+    }
+
+    .card-header h3 {
+        font-size: 2rem;
+        letter-spacing: 0.5px;
+        text-shadow: 0 2px 8px rgba(0,0,0,0.10);
+        color: #fff;
+    }
+
+    .badge {
+        font-size: 1.05rem;
+        font-weight: 600;
+        background: #ffe066;
+        color: #1e7e34 !important;
+        border-radius: 8px;
+        padding: 0.4em 1.1em;
+        box-shadow: 0 2px 8px rgba(255,224,102,0.10);
+    }
+
+    .card-body {
+        background: #fff;
+        border-radius: 0 0 18px 18px !important;
+    }
+
+    .form-label {
+        font-size: 1.13rem;
+        font-weight: 600;
+        color: #1e7e34;
+        letter-spacing: 0.2px;
+        margin-bottom: 0.5rem;
+    }
+
+    .input-group-custom {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .input-group-text-custom {
+        background: #e9f5ee;
+        color: #28a745;
+        border-radius: 8px;
+        padding: 0.65em 0.9em;
+        font-size: 1.25rem;
+        display: flex;
+        align-items: center;
+        border: 1.5px solid #e0e0e0;
+        box-shadow: 0 1px 4px rgba(40, 167, 69, 0.04);
+        min-width: 50px;
+        justify-content: center;
+    }
+
+    .form-control, .form-select {
+        flex: 1 1 auto;
+        border-radius: 10px;
+        border: 1.5px solid #e0e0e0;
+        font-size: 1.08rem;
+        padding: 0.7em 1em;
+        background: #f9fbe7;
+        transition: border-color 0.2s, box-shadow 0.2s;
+        box-shadow: 0 1px 4px rgba(40, 167, 69, 0.04);
+    }
+
+    .form-control:focus, .form-select:focus {
+        border-color: #28a745;
+        box-shadow: 0 0 0 2px #c8e6c9;
+        background: #fff;
+    }
+
+    .btn-success {
+        background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%);
+        border: none;
+        transition: all 0.3s;
+        font-size: 1.13rem;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        padding: 0.8em 0;
+        border-radius: 50px;
+        box-shadow: 0 4px 16px rgba(40, 167, 69, 0.13);
+    }
+
+    .btn-success:hover {
+        transform: translateY(-2px) scale(1.03);
+        box-shadow: 0 10px 24px rgba(40, 167, 69, 0.22);
+        background: linear-gradient(135deg, #1e7e34 0%, #28a745 100%);
+    }
+
+    .alert-success, .alert-danger {
+        font-size: 1.08rem;
+        border-radius: 10px;
+        font-weight: 600;
+        letter-spacing: 0.2px;
+        box-shadow: 0 2px 8px rgba(40, 167, 69, 0.08);
+    }
+</style>
+
+@code {
+    [Parameter]
+    public int IdActividad { get; set; }
+
+    private bool guardando = false;
+    private string mensajeResultado = "";
+    private bool exito = false;
+
+    public class ActividadModel
+    {
+        public int IdActividad { get; set; }
+        public string Nombre { get; set; } = "";
+        public string Ponente { get; set; } = "";
+        public string Lugar { get; set; } = "";
+        public string Hora { get; set; } = "";
+        public string Modalidad { get; set; } = "Presencial";
+        public int? DocenteId { get; set; }
+        public int IdHoraUniversitaria { get; set; }
+        public string? Link { get; set; } = null;
+    }
+
+    private List<DocenteOption> Docentes = new();
+
+
+    public class DocenteOption
+    {
+        public string Text { get; set; } = "";
+        public int Value { get; set; }
+    }
+
+ private async Task CargarDocentes()
+    {
+        try
+        {
+            var docentes = await UsuarioServicios.ListarDocentes();
+            
+            if (docentes != null && docentes.Any())
+            {
+                Docentes = docentes.Select(d => new DocenteOption 
+                { 
+                    Text = d.Nombre, 
+                    Value = d.IdUsuario 
+                }).ToList();
+            }
+            else
+            {
+                // Fallback a lista hardcodeada si no hay docentes
+                Docentes = new List<DocenteOption>
+                {
+                    new DocenteOption { Text = "Sergio Infante", Value = 1 },
+                    new DocenteOption { Text = "Victor Velazquez", Value = 2 },
+                    new DocenteOption { Text = "Hector Zatarain", Value = 3 }
+                };
+            }
+        }
+        catch (Exception ex)
+        {
+            mensajeResultado = $"Error al cargar los docentes: {ex.Message}";
+            // Fallback a lista hardcodeada en caso de error
+            Docentes = new List<DocenteOption>
+            {
+                new DocenteOption { Text = "Sergio Infante", Value = 1 },
+                new DocenteOption { Text = "Victor Velazquez", Value = 2 },
+                new DocenteOption { Text = "Hector Zatarain", Value = 3 }
+            };
+        }
+    }
+
+    private ActividadModel actividad = new();
+
+    private List<string> HorasDisponibles = new()
+    {
+        "11:00 am", "4:00 pm"
+    };
+
+
+    private List<string> Modalidades = new()
+    {
+        "Presencial", "Virtual", "Híbrida"
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Cargar la actividad existente
+        var resultado = await ActividadServicios.ObtenerActividadPorId(IdActividad);
+        if (resultado != null && resultado.Entidad != null)
+        {
+            var act = resultado.Entidad;
+            actividad = new ActividadModel
+            {
+                IdActividad = act.IdActividad,
+                Nombre = act.NombreActividad,
+                Ponente = act.DatosPonente,
+                Lugar = act.LugarAsignado,
+                Hora = act.Horario,
+                Modalidad = act.Modalidad,
+                DocenteId = act.IdUsuario,
+                IdHoraUniversitaria = act.IdHoraUniversitaria,
+                Link = act.Link
+            };
+        }
+        else
+        {
+            mensajeResultado = "No se pudo cargar la actividad.";
+        }
+                await CargarDocentes();
+
+    }
+
+    private async Task OnSubmit()
+    {
+        try
+        {
+            guardando = true;
+            mensajeResultado = "";
+            exito = false;
+
+            if (!actividad.DocenteId.HasValue)
+            {
+                mensajeResultado = "Debe seleccionar un docente responsable.";
+                guardando = false;
+                return;
+            }
+
+            var nuevaActividad = new E_Actividad
+            {
+                IdActividad = actividad.IdActividad,
+                NombreActividad = actividad.Nombre,
+                DatosPonente = actividad.Ponente,
+                LugarAsignado = actividad.Lugar,
+                Horario = actividad.Hora,
+                Modalidad = actividad.Modalidad,
+                IdHoraUniversitaria = actividad.IdHoraUniversitaria,
+                Link = actividad.Link,
+                IdUsuario = actividad.DocenteId.Value
+            };
+
+            var resultado = await ActividadServicios.ModificarActividad(nuevaActividad);
+
+            if (resultado.Resultado)
+            {
+                exito = true;
+                // SweetAlert2: Mensaje de éxito para modificación
+                await JS.InvokeVoidAsync("Swal.fire", new
+                {
+                    title = "¡Actividad modificada!",
+                    text = "Los cambios se guardaron correctamente.",
+                    icon = "success",
+                    confirmButtonColor = "#28a745",
+                    confirmButtonText = "Aceptar"
+                });
+                NavigationManager.NavigateTo($"/HoraUniversitaria/GestionActividades/{actividad.IdHoraUniversitaria}");
+            }
+            else
+            {
+                mensajeResultado = $"Error al modificar la actividad: {string.Join(", ", resultado.Mensajes)}";
+            }
+        }
+        catch (Exception ex)
+        {
+            mensajeResultado = $"Error inesperado: {ex.Message}";
+        }
+        finally
+        {
+            guardando = false;
+            StateHasChanged();
+        }
+    }
+}

@@ -1,0 +1,51 @@
+﻿@page "/poster-prueba"
+@using Servicios.Repositorios.HoraUniversitaria
+@inject PosterServicios posterService
+@inject IJSRuntime JS
+
+<h3>Descarga de Póster</h3>
+
+<div class="mb-3">
+    <label for="idHora" class="form-label">ID Hora Universitaria:</label>
+    <input type="number" id="idHora" @bind="idHoraUniversitaria" class="form-control" />
+</div>
+
+<button class="btn btn-primary" @onclick="DescargarPoster">Descargar Póster</button>
+
+@code {
+    private int idHoraUniversitaria = 0;
+    private IJSObjectReference? moduloJS;
+    private bool jsCargado = false;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            moduloJS = await JS.InvokeAsync<IJSObjectReference>("import", "/js/DownloadPoster.js");
+            jsCargado = true;
+            StateHasChanged();
+        }
+    }
+
+    private async Task DescargarPoster()
+    {
+        if (idHoraUniversitaria <= 0)
+        {
+            await JS.InvokeVoidAsync("alert", "Por favor ingresa un ID válido.");
+            return;
+        }
+
+        if (!jsCargado || moduloJS == null)
+        {
+            await JS.InvokeVoidAsync("alert", "El módulo JavaScript aún no está cargado.");
+            return;
+        }
+
+        var contenido = await posterService.GenerarPoster(idHoraUniversitaria);
+        var nombreArchivo = $"PosterHoraUniversitaria_{idHoraUniversitaria}.pptx";
+
+        using var streamRef = new DotNetStreamReference(new MemoryStream(contenido));
+
+        await moduloJS.InvokeVoidAsync("downloadFileFromStream", nombreArchivo, streamRef);
+    }
+}

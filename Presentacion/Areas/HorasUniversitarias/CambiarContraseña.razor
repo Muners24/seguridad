@@ -1,0 +1,153 @@
+﻿@page "/CambiarContraseña/{token}"
+@using Servicios.Repositorios.HoraUniversitaria
+@inject UsuarioServicios UsuarioServicios
+@inject NavigationManager NavigationManager
+<style>
+    .bg-verde-primario {
+    background: linear-gradient(135deg, #00723F 0%, #1e7e34 100%);
+    }
+
+    /* Estilos adicionales para consistencia visual */
+    .card {
+    border: none;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    border-radius: 0.75rem;
+    }
+
+    .card-header {
+    background-color: #28a745; /* Fondo usado en el login para la tarjeta de datos de sesión */
+    color: white;
+    text-align: center;
+    padding: 15px;
+    border-radius: 0.75rem 0.75rem 0 0;
+    }
+
+    .btn-success {
+    background-color: #00723F;
+    border-color: #00723F;
+    transition: all 0.2s ease;
+    }
+
+    .btn-success:hover {
+    background-color: #1e7e34;
+    border-color: #1e7e34;
+    }
+</style>
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-header bg-verde-primario text-white">
+                    <h3 class="mb-0">Restablecer Contraseña</h3>
+                </div>
+                <div class="card-body">
+
+                    @if (tokenValido)
+                    {
+                        <p class="text-muted mb-4">
+                            Ingresa y confirma tu **nueva contraseña**. La solicitud será validada usando el enlace de recuperación.
+                        </p>
+
+                        <div class="mb-3">
+                            <label class="form-label">Nueva Contraseña</label>
+                            <input type="password" @bind="nuevaContraseña" class="form-control" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Confirmar Contraseña</label>
+                            <input type="password" @bind="confirmarContraseña" class="form-control" />
+                        </div>
+
+                        @if (!string.IsNullOrEmpty(mensajeError))
+                        {
+                            <div class="alert alert-danger">@mensajeError</div>
+                        }
+                        @if (!string.IsNullOrEmpty(mensajeExito))
+                        {
+                            <div class="alert alert-success">@mensajeExito</div>
+                        }
+
+                        <button @onclick="RestablecerContraseña" class="btn btn-success w-100">
+                            <i class="bi bi-key-fill me-2"></i>Restablecer Contraseña
+                        </button>
+                    }
+                    else
+                    {
+                        <div class="alert alert-danger text-center">
+                            <h4>Enlace Inválido o Expirado</h4>
+                            <p>El enlace de recuperación no es válido o ya ha caducado. Por favor, solicita un nuevo enlace.</p>
+                        </div>
+                    }
+
+                    <div class="mt-4 text-center">
+                        <a href="/login" class="text-muted small">Volver a Iniciar Sesión</a>
+                    </div>
+
+                </div>
+            </div>
+            @if (!tokenValido && !string.IsNullOrEmpty(mensajeError))
+            {
+                <div class="alert alert-warning mt-3">@mensajeError</div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public string token { get; set; }
+    private int id;
+    private string correo = string.Empty;
+    private string nuevaContraseña = string.Empty;
+    private string confirmarContraseña = string.Empty;
+    private string mensajeError = string.Empty;
+    private string mensajeExito = string.Empty;
+    private bool tokenValido = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        id = UsuarioServicios.GetIdByToken(token);
+        if (id > 0)
+        {
+            tokenValido = true;
+        }
+        else
+        {
+            tokenValido = false;
+            mensajeError = "El token de recuperación es inválido o ha expirado.";
+        }
+    }
+
+    protected async Task RestablecerContraseña(){
+        mensajeError = string.Empty;
+
+        var u = await UsuarioServicios.ObtenerAlumnoPorId(id);
+
+        if (!tokenValido)
+        {
+            mensajeError = "Error: El token no es válido. Recarga la página para verificar.";
+            return;
+        }
+
+        if (u.Resultado == false || u.Entidad == null)
+        {
+            mensajeError = "Usuario no encontrado";
+            return;
+        }
+
+        if(nuevaContraseña != confirmarContraseña){
+            mensajeError = "Las contraseñas deben ser coincidir";
+        }
+
+        u.Entidad.Contraseña = nuevaContraseña;
+
+        var res = await UsuarioServicios.CambiarContraseña(u.Entidad);
+        if(res.Resultado == false || res.Entidad == null){
+            mensajeError = res.Mensajes[0];
+            return;
+        }
+
+        mensajeExito = res.Mensajes[0];
+    }
+}

@@ -1,0 +1,75 @@
+﻿@page "/prueba-certificado"
+@using Servicios.Repositorios.HoraUniversitaria
+@using Entidades.Modelos.HoraUniversitaria
+@inject CertificadoServicios certificadoServicios
+@inject IJSRuntime JSRuntime
+
+<h3>Listar certificados</h3>
+
+@if (certificados != null && certificados.Any())
+{
+    <h4>Certificados Disponibles:</h4>
+    <div class="list-group">
+        @foreach (var certPdf in certificados)
+        {
+            <div class="list-group-item d-flex justify-content-between align-items-center">
+                <span>Certificado para: <strong>@certPdf.certificado.nombre</strong> (Matrícula: @certPdf.certificado.matricula)</span>
+                <button class="btn btn-success btn-sm" @onclick="() => DescargarCertificado(certPdf)">Descargar</button>
+            </div>
+        }
+    </div>
+}
+else if (certificados != null && !certificados.Any())
+{
+    <p>No se encontraron certificados disponibles para este periodo.</p>
+}
+else
+{
+    <p>Cargando certificados...</p>
+}
+
+@code {
+    private List<E_CertificadoPDF> certificados;
+    private IJSObjectReference? moduloJS;
+    private bool jsCargado = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarCertificados();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            moduloJS = await JSRuntime.InvokeAsync<IJSObjectReference>("import", "/js/DownloadPoster.js");
+            jsCargado = true;
+            StateHasChanged();
+        }
+    }
+
+    private async Task CargarCertificados()
+    {
+        certificados = await certificadoServicios.ListarCertificados();
+    }
+
+    private async Task DescargarCertificado(E_CertificadoPDF certPdf)
+    {
+        if (certPdf.PDF != null && certPdf.PDF.Length > 0)
+        {
+            if (!jsCargado || moduloJS == null)
+            {
+                await JSRuntime.InvokeVoidAsync("alert", "El módulo JavaScript aún no está cargado.");
+                return;
+            }
+
+            var fileName = $"Certificado_{certPdf.certificado.matricula}_{certPdf.certificado.nombre.Replace(" ", "_")}.pdf";
+            using var streamRef = new DotNetStreamReference(new MemoryStream(certPdf.PDF));
+            await moduloJS.InvokeVoidAsync("downloadFileFromStream", fileName, streamRef);
+        }
+        else
+        {
+            Console.WriteLine($"Error: El PDF para {certPdf.certificado.nombre} no está disponible.");
+        }
+    }
+}

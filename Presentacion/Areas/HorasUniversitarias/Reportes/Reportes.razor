@@ -1,0 +1,537 @@
+@page "/Reportes"
+@using Entidades.DTO.Reportes
+@using Entidades.Generales
+@using Servicios.Repositorios.Reportes
+@using Microsoft.JSInterop
+@inject ReportesServicios ReportesServicios
+@inject NavigationManager Navigation
+@inject IJSRuntime JSRuntime
+@inject EstadoReportesServicio EstadoReportes
+
+<PageTitle>Reportes - Sistema de Horas Universitarias</PageTitle>
+
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h3 class="card-title mb-0">
+                        <i class="bi bi-bar-chart-fill me-2"></i>
+                        Generación de Reportes
+                    </h3>
+                    <p class="card-text mb-0 mt-2">
+                        Genere reportes detallados sobre las actividades de horas universitarias
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Panel de Opciones de Reportes -->
+    <div class="row">
+        <div class="col-12">
+            <div class="row g-3">
+                <!-- Reporte de Estadísticas -->
+                <div class="col-md-6">
+                    <div class="card border-0 shadow-sm h-100 card-hover">
+                        <div class="card-body text-center p-4">
+                            <div class="mb-3">
+                                <i class="bi bi-graph-up" style="font-size: 3rem; color: #00723F;"></i>
+                            </div>
+                            <h5 class="card-title fw-bold">Reporte de Estadísticas</h5>
+                            <p class="card-text text-muted">
+                                Análisis de participación por carrera, modalidad, periodo y tendencias de las horas
+                                universitarias
+                            </p>
+                            <button class="btn btn-primary btn-lg w-100" @onclick="GenerarReporteEstadisticas"
+                                disabled="@Cargando">
+                                @if (CargandoEstadisticas)
+                                {
+                                    <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                                }
+                                <i class="bi bi-download me-2"></i>
+                                Generar Reporte
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reporte de Participación -->
+                <div class="col-md-6">
+                    <div class="card border-0 shadow-sm h-100 card-hover">
+                        <div class="card-body text-center p-4">
+                            <div class="mb-3">
+                                <i class="bi bi-people-fill" style="font-size: 3rem; color: #dc3545;"></i>
+                            </div>
+                            <h5 class="card-title fw-bold">Reporte de Participación</h5>
+                            <p class="card-text text-muted">
+                                Análisis de inscripciones, participantes únicos, ocupación de cupos y distribución por
+                                actividad
+                            </p>
+                            <button class="btn btn-danger btn-lg w-100" @onclick="GenerarReporteAsistencia"
+                                disabled="@Cargando">
+                                @if (CargandoAsistencia)
+                                {
+                                    <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                                }
+                                <i class="bi bi-download me-2"></i>
+                                Generar Reporte
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reporte de Actividades -->
+                <div class="col-md-6">
+                    <div class="card border-0 shadow-sm h-100 card-hover">
+                        <div class="card-body text-center p-4">
+                            <div class="mb-3">
+                                <i class="bi bi-calendar-event-fill" style="font-size: 3rem; color: #ffc107;"></i>
+                            </div>
+                            <h5 class="card-title fw-bold">Reporte de Actividades</h5>
+                            <p class="card-text text-muted">
+                                Detalle completo de actividades, popularidad, distribución de carreras y modalidades
+                                utilizadas
+                            </p>
+                            <button class="btn btn-warning btn-lg w-100" @onclick="GenerarReporteActividades"
+                                disabled="@Cargando">
+                                @if (CargandoActividades)
+                                {
+                                    <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                                }
+                                <i class="bi bi-download me-2"></i>
+                                Generar Reporte
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reporte Completo -->
+                <div class="col-md-6">
+                    <div class="card border-0 shadow-sm h-100 card-hover">
+                        <div class="card-body text-center p-4">
+                            <div class="mb-3">
+                                <i class="bi bi-file-earmark-text-fill" style="font-size: 3rem; color: #198754;"></i>
+                            </div>
+                            <h5 class="card-title fw-bold">Reporte Completo</h5>
+                            <p class="card-text text-muted">
+                                Reporte integral con todas las métricas, tendencias y análisis detallado del sistema
+                            </p>
+                            <button class="btn btn-success btn-lg w-100" @onclick="GenerarReporteCompleto"
+                                disabled="@Cargando">
+                                @if (CargandoCompleto)
+                                {
+                                    <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                                }
+                                <i class="bi bi-download me-2"></i>
+                                Generar Reporte
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Área de Resultados -->
+            @if (MostrarResultados)
+            {
+                <div class="card mt-4 border-0 shadow-sm">
+                    <div class="card-header bg-@TipoMensaje text-white">
+                        <h5 class="card-title mb-0">
+                            <i class="bi bi-info-circle me-2"></i>
+                            Resultado de la Operación
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-@TipoMensaje mb-0">
+                            @MensajeResultado
+                        </div>
+                        @if (UltimoReporte != null)
+                        {
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <h6 class="fw-bold">Resumen del Reporte:</h6>
+                                    <ul class="list-unstyled">
+                                        <li><strong>Tipo:</strong> @UltimoReporte.ResumenGeneral.TipoReporte</li>
+                                        <li><strong>Fecha de Generación:</strong>
+                                            @UltimoReporte.ResumenGeneral.FechaGeneracion.ToString("dd/MM/yyyy HH:mm")</li>
+                                        <li><strong>Total de Registros:</strong> @UltimoReporte.ResumenGeneral.TotalRegistros
+                                        </li>
+                                    </ul>
+                                </div>
+                                <div class="col-md-4 text-end">
+                                    <button class="btn btn-outline-primary me-2" @onclick="VisualizarReporte">
+                                        <i class="bi bi-eye me-1"></i>
+                                        Ver Detalles
+                                    </button>
+                                    <button class="btn btn-success" @onclick="ExportarReporte">
+                                        <i class="bi bi-file-excel me-1"></i>
+                                        Exportar
+                                    </button>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<style>
+    .card-hover {
+        transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+    }
+
+    .card-hover:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15) !important;
+    }
+
+    .bg-primary {
+        background: linear-gradient(135deg, #00723F 0%, #005c33 100%) !important;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #00723F 0%, #005c33 100%);
+        border: none;
+    }
+
+    .btn-success {
+        background: linear-gradient(135deg, #00723F 0%, #005c33 100%);
+        border: none;
+    }
+
+    .btn-warning {
+        background: linear-gradient(135deg, #00723F 0%, #005c33 100%);
+        border: none;
+        color: white;
+    }
+
+    .btn-danger {
+        background: linear-gradient(135deg, #00723F 0%, #005c33 100%);
+        border: none;
+    }
+
+    .form-control:focus,
+    .form-select:focus {
+        border-color: #00723F;
+        box-shadow: 0 0 0 0.2rem rgba(0, 114, 63, 0.25);
+    }
+</style>
+
+@code {
+    private FiltrosReporteDTO FiltrosModel = new();
+    private List<string> CarrerasDisponibles = new();
+    private List<string> ModalidadesDisponibles = new();
+    private List<string> PeriodosDisponibles = new();
+    private List<string> FacultadesDisponibles = new();
+    private List<int> SemestresDisponibles = new();
+
+    private bool Cargando = false;
+    private bool CargandoEstadisticas = false;
+    private bool CargandoAsistencia = false;
+    private bool CargandoActividades = false;
+    private bool CargandoCompleto = false;
+    private bool MostrarResultados = false;
+    private string MensajeResultado = "";
+    private string TipoMensaje = "info";
+    private ReporteCompletoDTO? UltimoReporte;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarDatosIniciales();
+    }
+
+    private async Task CargarDatosIniciales()
+    {
+        try
+        {
+            Cargando = true;
+
+            CarrerasDisponibles = await ReportesServicios.ObtenerCarrerasDisponibles();
+            ModalidadesDisponibles = await ReportesServicios.ObtenerModalidadesDisponibles();
+            PeriodosDisponibles = await ReportesServicios.ObtenerPeriodosDisponibles();
+            FacultadesDisponibles = await ReportesServicios.ObtenerFacultadesDisponibles();
+            SemestresDisponibles = await ReportesServicios.ObtenerSemestresDisponibles();
+        }
+        catch (Exception ex)
+        {
+            await MostrarMensaje($"Error al cargar datos iniciales: {ex.Message}", "danger");
+        }
+        finally
+        {
+            Cargando = false;
+        }
+    }
+
+    private async Task AplicarFiltros()
+    {
+        await MostrarMensaje("Filtros aplicados correctamente", "success");
+    }
+
+    private void LimpiarFiltros()
+    {
+        FiltrosModel = new FiltrosReporteDTO();
+        MostrarResultados = false;
+    }
+
+    private async Task GenerarReporteEstadisticas()
+    {
+        try
+        {
+            CargandoEstadisticas = true;
+            Cargando = true;
+
+            var resultado = await ReportesServicios.GenerarReporteEstadisticas(FiltrosModel);
+
+            if (resultado.Resultado)
+            {
+                UltimoReporte = new ReporteCompletoDTO
+                {
+                    ResumenGeneral = new ResumenGeneralDTO
+                    {
+                        TipoReporte = "Estadísticas",
+                        FechaGeneracion = DateTime.Now,
+                        TotalRegistros = 1,
+                        FiltrosAplicados = FiltrosModel
+                    },
+                    Estadisticas = resultado.Entidad
+                };
+                await MostrarMensaje("Reporte de Estadísticas generado exitosamente", "success");
+            }
+            else
+            {
+                await MostrarMensaje($"Error al generar reporte: {string.Join(", ", resultado.Mensajes)}", "danger");
+            }
+        }
+        catch (Exception ex)
+        {
+            await MostrarMensaje($"Error inesperado: {ex.Message}", "danger");
+        }
+        finally
+        {
+            CargandoEstadisticas = false;
+            Cargando = false;
+        }
+    }
+
+    private async Task GenerarReporteAsistencia()
+    {
+        try
+        {
+            CargandoAsistencia = true;
+            Cargando = true;
+
+            var resultado = await ReportesServicios.GenerarReporteAsistencia(FiltrosModel);
+
+            if (resultado.Resultado)
+            {
+                UltimoReporte = new ReporteCompletoDTO
+                {
+                    ResumenGeneral = new ResumenGeneralDTO
+                    {
+                        TipoReporte = "Asistencia",
+                        FechaGeneracion = DateTime.Now,
+                        TotalRegistros = resultado.Entidad?.Count ?? 0,
+                        FiltrosAplicados = FiltrosModel
+                    },
+                    ReportesAsistencia = resultado.Entidad ?? new List<ReporteAsistenciaDTO>()
+                };
+                await MostrarMensaje("Reporte de Asistencia generado exitosamente", "success");
+            }
+            else
+            {
+                await MostrarMensaje($"Error al generar reporte: {string.Join(", ", resultado.Mensajes)}", "danger");
+            }
+        }
+        catch (Exception ex)
+        {
+            await MostrarMensaje($"Error inesperado: {ex.Message}", "danger");
+        }
+        finally
+        {
+            CargandoAsistencia = false;
+            Cargando = false;
+        }
+    }
+
+    private async Task GenerarReporteActividades()
+    {
+        try
+        {
+            CargandoActividades = true;
+            Cargando = true;
+
+            var resultado = await ReportesServicios.GenerarReporteActividades(FiltrosModel);
+
+            if (resultado.Resultado)
+            {
+                UltimoReporte = new ReporteCompletoDTO
+                {
+                    ResumenGeneral = new ResumenGeneralDTO
+                    {
+                        TipoReporte = "Actividades",
+                        FechaGeneracion = DateTime.Now,
+                        TotalRegistros = resultado.Entidad?.Count ?? 0,
+                        FiltrosAplicados = FiltrosModel
+                    },
+                    ReportesActividades = resultado.Entidad ?? new List<ReporteActividadesDTO>()
+                };
+                await MostrarMensaje("Reporte de Actividades generado exitosamente", "success");
+            }
+            else
+            {
+                await MostrarMensaje($"Error al generar reporte: {string.Join(", ", resultado.Mensajes)}", "danger");
+            }
+        }
+        catch (Exception ex)
+        {
+            await MostrarMensaje($"Error inesperado: {ex.Message}", "danger");
+        }
+        finally
+        {
+            CargandoActividades = false;
+            Cargando = false;
+        }
+    }
+
+    private async Task GenerarReporteCompleto()
+    {
+        try
+        {
+            CargandoCompleto = true;
+            Cargando = true;
+
+            var resultado = await ReportesServicios.GenerarReporteCompleto(FiltrosModel);
+
+            if (resultado.Resultado)
+            {
+                UltimoReporte = resultado.Entidad;
+                // Asegurar que el tipo de reporte esté configurado correctamente
+                UltimoReporte.ResumenGeneral.TipoReporte = "Reporte Completo";
+
+                // Guardar en el servicio de estado para la página dedicada
+                EstadoReportes.GuardarReporteCompleto(UltimoReporte, FiltrosModel);
+
+                await MostrarMensaje("Reporte Completo generado exitosamente", "success");
+            }
+            else
+            {
+                await MostrarMensaje($"Error al generar reporte: {string.Join(", ", resultado.Mensajes)}", "danger");
+            }
+        }
+        catch (Exception ex)
+        {
+            await MostrarMensaje($"Error inesperado: {ex.Message}", "danger");
+        }
+        finally
+        {
+            CargandoCompleto = false;
+            Cargando = false;
+        }
+    }
+
+    private async Task MostrarMensaje(string mensaje, string tipo)
+    {
+        MensajeResultado = mensaje;
+        TipoMensaje = tipo;
+        MostrarResultados = true;
+        StateHasChanged();
+
+        // Auto-ocultar mensajes de éxito después de 5 segundos
+        if (tipo == "success")
+        {
+            await Task.Delay(5000);
+            if (MensajeResultado == mensaje) // Solo ocultar si es el mismo mensaje
+            {
+                MostrarResultados = false;
+                StateHasChanged();
+            }
+        }
+    }
+
+    private void VisualizarReporte()
+    {
+        // Navegar a la página de visualización correspondiente
+        if (UltimoReporte?.ResumenGeneral.TipoReporte == "Estadísticas")
+        {
+            Navigation.NavigateTo("/Reportes/Estadisticas");
+        }
+        else if (UltimoReporte?.ResumenGeneral.TipoReporte == "Asistencia")
+        {
+            Navigation.NavigateTo("/Reportes/Asistencia");
+        }
+        else if (UltimoReporte?.ResumenGeneral.TipoReporte == "Actividades")
+        {
+            Navigation.NavigateTo("/Reportes/Actividades");
+        }
+        else if (UltimoReporte?.ResumenGeneral.TipoReporte == "Reporte Completo")
+        {
+            // Navegar a la página dedicada del reporte completo
+            Navigation.NavigateTo("/Reportes/Completo");
+        }
+    }
+
+    private IJSObjectReference? moduloJS;
+    private bool jsCargado = false;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            moduloJS = await JSRuntime.InvokeAsync<IJSObjectReference>("import", new[] { "/js/DownloadReport.js" });
+            jsCargado = true;
+            StateHasChanged();
+        }
+    }
+
+    private async Task ExportarReporte()
+    {
+        try
+        {
+            if (!jsCargado || moduloJS == null)
+            {
+                await MostrarMensaje("El módulo JavaScript aún no está cargado.", "warning");
+                return;
+            }
+
+            if (UltimoReporte != null)
+            {
+                var nombreArchivo = ReportesServicios.GenerarNombreArchivo(
+                UltimoReporte.ResumenGeneral.TipoReporte,
+                FiltrosModel
+                ) + ".xlsx";
+
+                await MostrarMensaje($"Exportando reporte como {nombreArchivo}", "info");
+
+                byte[] contenido;
+                switch (UltimoReporte.ResumenGeneral.TipoReporte)
+                {
+                    case "Estadísticas":
+                        contenido = await ReportesServicios.ExportarEstadisticasAExcel(FiltrosModel);
+                        break;
+                    case "Asistencia":
+                        contenido = await ReportesServicios.ExportarAsistenciaAExcel(FiltrosModel);
+                        break;
+                    case "Actividades":
+                        contenido = await ReportesServicios.ExportarActividadesAExcel(FiltrosModel);
+                        break;
+                    case "Reporte Completo":
+                        contenido = await ReportesServicios.ExportarEstadisticasAExcel(FiltrosModel);
+                        break;
+                    default:
+                        throw new Exception("Tipo de reporte no soportado");
+                }
+
+                using var streamRef = new DotNetStreamReference(new MemoryStream(contenido));
+                await moduloJS.InvokeVoidAsync("downloadReportFromStream", nombreArchivo, streamRef);
+
+                await MostrarMensaje("Reporte exportado exitosamente", "success");
+            }
+        }
+        catch (Exception ex)
+        {
+            await MostrarMensaje($"Error al exportar: {ex.Message}", "danger");
+        }
+    }
+}

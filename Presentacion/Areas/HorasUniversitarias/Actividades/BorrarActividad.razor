@@ -1,0 +1,439 @@
+@page "/HoraUniversitaria/BorrarActividad/{IdActividad:int}"
+@using Entidades.Generales
+@using Entidades.Modelos.HoraUniversitaria
+@using Servicios.Repositorios.HoraUniversitaria
+@using Microsoft.AspNetCore.Components
+@inject ActividadServicios ActividadServicios
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JS
+@using System.Text.Json;
+
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-danger text-white text-center rounded-top">
+                    <h3 class="mb-0 fw-bold">
+                        <i class="bi bi-trash-fill me-2"></i>
+                        Eliminar Actividad
+                        @if (actividadOriginal != null)
+                        {
+                            <span class="badge bg-light text-danger ms-2">ID: @actividadOriginal.IdActividad</span>
+                        }
+                    </h3>
+                </div>
+                <div class="card-body p-4">
+                    @if (cargando)
+                    {
+                        <div class="text-center py-5">
+                            <div class="spinner-border text-danger loading-spinner" role="status">
+                                <span class="visually-hidden">Cargando actividad...</span>
+                            </div>
+                            <p class="mt-3 text-muted fs-5">Cargando datos de la actividad...</p>
+                        </div>
+                    }
+                    else if (actividadOriginal == null)
+                    {
+                        <div class="alert alert-danger text-center error-alert">
+                            <i class="bi bi-exclamation-triangle-fill me-2 fs-4"></i>
+                            <div>
+                                <strong>Error al cargar</strong>
+                                <br>No se pudo cargar la actividad. Verifique que el ID sea correcto.
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        @if (!string.IsNullOrEmpty(mensajeResultado))
+                        {
+                            <div class="alert @(exito ? "alert-success" : "alert-danger") mb-4 custom-alert">
+                                @mensajeResultado
+                            </div>
+                        }
+
+                        @if (exito)
+                        {
+                            <div class="text-center success-section">
+                                <div class="success-icon mb-3">
+                                    <i class="bi bi-check-circle-fill text-success"></i>
+                                </div>
+                                <h4 class="text-success mb-3">¡Actividad eliminada exitosamente!</h4>
+                                <button type="button" class="btn btn-success btn-lg rounded-pill px-4 shadow" 
+                                        @onclick="@(() => NavigationManager.NavigateTo($"/HoraUniversitaria/GestionActividades/{actividadOriginal.IdHoraUniversitaria}"))">
+                                    <i class="bi bi-arrow-left me-2"></i>
+                                    Volver a Actividades
+                                </button>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="alert alert-warning text-center mb-4 warning-alert">
+                                <i class="bi bi-exclamation-triangle-fill me-2 fs-4"></i>
+                                <div>
+                                    <strong>¿Estás seguro que deseas eliminar esta actividad?</strong>
+                                    <br><small class="text-muted">Esta acción no se puede deshacer.</small>
+                                </div>
+                            </div>
+
+                            <div class="card activity-details-card mb-4">
+                                <div class="card-header bg-light border-0">
+                                    <h5 class="card-title text-danger mb-0 fw-bold">
+                                        <i class="bi bi-info-circle me-2"></i>
+                                        Datos de la actividad a eliminar:
+                                    </h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row g-4">
+                                        <div class="col-md-6">
+                                            <div class="detail-item">
+                                                <label class="detail-label">
+                                                    <i class="bi bi-type-bold me-2"></i>Nombre:
+                                                </label>
+                                                <p class="detail-value">@actividadOriginal.NombreActividad</p>
+                                            </div>
+                                            <div class="detail-item">
+                                                <label class="detail-label">
+                                                    <i class="bi bi-person-badge me-2"></i>Ponente:
+                                                </label>
+                                                <p class="detail-value">@actividadOriginal.DatosPonente</p>
+                                            </div>
+                                            <div class="detail-item">
+                                                <label class="detail-label">
+                                                    <i class="bi bi-geo-alt-fill me-2"></i>Lugar:
+                                                </label>
+                                                <p class="detail-value">@actividadOriginal.LugarAsignado</p>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="detail-item">
+                                                <label class="detail-label">
+                                                    <i class="bi bi-clock me-2"></i>Hora:
+                                                </label>
+                                                <p class="detail-value">@actividadOriginal.Horario</p>
+                                            </div>
+                                            <div class="detail-item">
+                                                <label class="detail-label">
+                                                    <i class="bi bi-laptop me-2"></i>Modalidad:
+                                                </label>
+                                                <p class="detail-value">@actividadOriginal.Modalidad</p>
+                                            </div>
+                                            @if (!string.IsNullOrEmpty(actividadOriginal.Link))
+                                            {
+                                                <div class="detail-item">
+                                                    <label class="detail-label">
+                                                        <i class="bi bi-link-45deg me-2"></i>Link:
+                                                    </label>
+                                                    <p class="detail-value text-break">@actividadOriginal.Link</p>
+                                                </div>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="d-grid gap-3">
+                                <button type="button" class="btn btn-danger btn-lg rounded-pill shadow delete-btn" 
+                                        @onclick="@OnSubmit" disabled="@borrando">
+                                    @if (borrando)
+                                    {
+                                        <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                        <span>Eliminando...</span>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-trash me-2"></i>
+                                        <span>Confirmar Eliminación</span>
+                                    }
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary btn-lg rounded-pill cancel-btn" 
+                                        @onclick="@(() => NavigationManager.NavigateTo($"/HoraUniversitaria/GestionActividades/{actividadOriginal.IdHoraUniversitaria}"))">
+                                    <i class="bi bi-arrow-left me-2"></i>
+                                    Cancelar
+                                </button>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .card {
+        border-radius: 18px !important;
+        box-shadow: 0 8px 32px rgba(220, 53, 69, 0.12), 0 2px 16px rgba(0, 0, 0, 0.08);
+        background: #fff;
+        overflow: hidden;
+        transition: box-shadow 0.3s, transform 0.3s;
+    }
+
+    .card-header {
+        background: linear-gradient(135deg, #dc3545 0%, #c82333 100%) !important;
+        border-radius: 18px 18px 0 0 !important;
+        padding: 2rem 1rem 1.2rem 1rem;
+        box-shadow: 0 2px 12px rgba(220, 53, 69, 0.15);
+        position: relative;
+    }
+
+    .card-header h3 {
+        font-size: 2rem;
+        letter-spacing: 0.5px;
+        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        color: #fff;
+    }
+
+    .badge {
+        font-size: 1.05rem;
+        font-weight: 600;
+        background: #ffe066;
+        color: #c82333 !important;
+        border-radius: 8px;
+        padding: 0.4em 1.1em;
+        box-shadow: 0 2px 8px rgba(255, 224, 102, 0.15);
+    }
+
+    .card-body {
+        background: #fff;
+        border-radius: 0 0 18px 18px !important;
+    }
+
+    .loading-spinner {
+        width: 3.5rem !important;
+        height: 3.5rem !important;
+        border-width: 4px;
+    }
+
+    .error-alert, .warning-alert {
+        border-radius: 12px;
+        border: none;
+        font-size: 1.1rem;
+        font-weight: 600;
+        padding: 1.5rem;
+        box-shadow: 0 4px 16px rgba(220, 53, 69, 0.1);
+    }
+
+    .warning-alert {
+        background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%);
+        border-left: 4px solid #ffc107;
+        color: #856404;
+    }
+
+    .activity-details-card {
+        border-radius: 12px;
+        border: 2px solid #f8f9fa;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+        transition: all 0.3s;
+    }
+
+    .activity-details-card:hover {
+        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08);
+        transform: translateY(-2px);
+    }
+
+    .activity-details-card .card-header {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%) !important;
+        border-radius: 10px 10px 0 0 !important;
+        padding: 1rem 1.5rem;
+        box-shadow: none;
+    }
+
+    .detail-item {
+        margin-bottom: 1.2rem;
+    }
+
+    .detail-label {
+        font-weight: 700;
+        color: #495057;
+        font-size: 0.95rem;
+        margin-bottom: 0.3rem;
+        display: block;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .detail-value {
+        font-size: 1.1rem;
+        color: #212529;
+        margin: 0;
+        padding: 0.5rem 0.8rem;
+        background: #f8f9fa;
+        border-radius: 8px;
+        border-left: 3px solid #dc3545;
+        font-weight: 500;
+    }
+
+    .delete-btn {
+        background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+        border: none;
+        transition: all 0.3s;
+        font-size: 1.15rem;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        padding: 0.8em 2em;
+        box-shadow: 0 4px 16px rgba(220, 53, 69, 0.2);
+    }
+
+    .delete-btn:hover:not(:disabled) {
+        transform: translateY(-2px) scale(1.02);
+        box-shadow: 0 8px 24px rgba(220, 53, 69, 0.3);
+        background: linear-gradient(135deg, #c82333 0%, #dc3545 100%);
+    }
+
+    .cancel-btn {
+        border: 2px solid #6c757d;
+        color: #6c757d;
+        font-weight: 600;
+        font-size: 1.1rem;
+        padding: 0.7em 2em;
+        transition: all 0.3s;
+    }
+
+    .cancel-btn:hover {
+        background: #6c757d;
+        color: #fff;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(108, 117, 125, 0.2);
+    }
+
+    .success-section {
+        padding: 2rem 0;
+    }
+
+    .success-icon i {
+        font-size: 4rem;
+        filter: drop-shadow(0 4px 8px rgba(40, 167, 69, 0.2));
+    }
+
+    .btn-success {
+        background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%);
+        border: none;
+        transition: all 0.3s;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+    }
+
+    .btn-success:hover {
+        transform: translateY(-2px) scale(1.02);
+        box-shadow: 0 8px 24px rgba(40, 167, 69, 0.25);
+        background: linear-gradient(135deg, #1e7e34 0%, #28a745 100%);
+    }
+
+    .custom-alert {
+        font-size: 1.1rem;
+        border-radius: 12px;
+        font-weight: 600;
+        letter-spacing: 0.2px;
+        box-shadow: 0 4px 16px rgba(220, 53, 69, 0.1);
+        border: none;
+        padding: 1.2rem;
+    }
+
+    .text-danger {
+        color: #c82333 !important;
+    }
+</style>
+
+@code {
+    private bool cargando = true;
+    private bool borrando = false;
+    private string mensajeResultado = "";
+    private bool exito = false;
+    private E_Actividad? actividadOriginal;
+
+    [Parameter]
+    public int IdActividad { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarActividad();
+    }
+
+    private async Task CargarActividad()
+    {
+        try
+        {
+            cargando = true;
+            
+            var resultado = await ActividadServicios.ObtenerActividadPorId(IdActividad);
+            
+            if (resultado.Resultado && resultado is ResultadoAcciones<E_Actividad> res && res.Entidad != null)
+            {
+                actividadOriginal = res.Entidad;
+            }
+            else
+            {
+                mensajeResultado = "No se pudo cargar la actividad.";
+            }
+        }
+        catch (Exception ex)
+        {
+            mensajeResultado = $"Error al cargar la actividad: {ex.Message}";
+        }
+        finally
+        {
+            cargando = false;
+            StateHasChanged();
+        }
+    }
+
+   private async Task OnSubmit()
+{
+    try
+    {
+        // SweetAlert2: Confirmación antes de eliminar
+        var result = await JS.InvokeAsync<JsonElement>("Swal.fire", new
+        {
+            title = "¿Estás completamente seguro?",
+            text = "Esta acción eliminará permanentemente la actividad y no se puede deshacer.",
+            icon = "warning",
+            showCancelButton = true,
+            confirmButtonColor = "#dc3545",
+            cancelButtonColor = "#6c757d",
+            confirmButtonText = "Sí, eliminar",
+            cancelButtonText = "Cancelar",
+            reverseButtons = true
+        });
+
+        // Leer la propiedad isConfirmed del resultado
+        bool confirmResult = result.TryGetProperty("isConfirmed", out var isConfirmedProp) && isConfirmedProp.GetBoolean();
+
+        if (!confirmResult)
+            return;
+
+        borrando = true;
+        mensajeResultado = "";
+        exito = false;
+
+        var resultado = await ActividadServicios.BorrarActividad(actividadOriginal.IdActividad);
+
+        if (resultado.Resultado)
+        {
+            exito = true;
+            // SweetAlert2: Mensaje de éxito
+            await JS.InvokeVoidAsync("Swal.fire", new
+            {
+                title = "¡Actividad eliminada!",
+                text = "La actividad se eliminó correctamente.",
+                icon = "success",
+                confirmButtonColor = "#28a745",
+                confirmButtonText = "Aceptar"
+            });
+        }
+        else
+        {
+            mensajeResultado = $"Error al eliminar la actividad: {string.Join(", ", resultado.Mensajes)}";
+        }
+    }
+    catch (Exception ex)
+    {
+        mensajeResultado = $"Error inesperado: {ex.Message}";
+    }
+    finally
+    {
+        borrando = false;
+        StateHasChanged();
+    }
+}
+}

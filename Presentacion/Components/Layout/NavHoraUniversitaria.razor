@@ -1,0 +1,88 @@
+@layout Presentacion.Components.Shared.EncabezadoHoraUniversitaria
+@page "/HoraUniversitaria"
+@inject UsuarioSesionService UsuarioSesionService
+
+<div class="container">
+
+    <div class="d-flex align-items-center mb-4">
+        <a href="https://localhost:7205/" class="text-decoration-none text-success me-3">
+            <i class="bi bi-arrow-left-circle-fill" style="font-size: 2rem;"></i>
+        </a>
+        <h2 class="mb-0 fw-bold text-success">Hora Universitaria</h2>
+    </div>
+    <hr class="mb-5" />
+
+    <div class="row">
+        <!-- Actividades - Visible para todos -->
+        <div class="col-lg-4 col-md-6 mb-4">
+            <div class="card h-100 card-hover shadow-sm border-0">
+                <img src="imagenes/logofiad.png" class="card-img-top img-fluid" alt="Actividades" style="height: 250px; object-fit: cover; border-radius: 0.5rem;">
+                <div class="card-body d-flex flex-column justify-content-between">
+                    <h5 class="card-title text-center fw-bold mb-3">Actividades Esta Semana</h5>
+                    <a href="/HoraUniversitaria/GestionActividades" class="btn btn-success btn-lg rounded-pill">
+                        <i class="bi bi-people-fill me-2"></i>Ver Actividades
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Reportes - Solo para Administradores -->
+        @if (UsuarioSesionService.EsAdmin && EstaAutenticado)
+        {
+            <div class="col-lg-4 col-md-6 mb-4">
+                <div class="card h-100 card-hover shadow-sm border-0">
+                    <img src="imagenes/reportes.webp" class="card-img-top img-fluid" alt="Reportes" style="height: 250px; object-fit: cover;">
+                    <div class="card-body d-flex flex-column justify-content-between">
+                        <h5 class="card-title text-center fw-bold mb-3">Generar Reportes</h5>
+                        <a href="Reportes" class="btn btn-success btn-lg rounded-pill">
+                            <i class="bi bi-mortarboard me-2"></i>Generar Reportes
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+                        <div class="col-lg-4 col-md-6 mb-4">
+                <div class="card h-100 card-hover shadow-sm border-0">
+                    <img src="imagenes/logofiad.png" class="card-img-top img-fluid" alt="Actividades" style="height: 250px; object-fit: cover; border-radius: 0.5rem;">
+                    <div class="card-body d-flex flex-column justify-content-between">
+                        <h5 class="card-title text-center fw-bold mb-3">Horas Universitarias</h5>
+                        <a href="/HorasUniversitarias" class="btn btn-success btn-lg rounded-pill">
+                            <i class="bi bi-people-fill me-2"></i>Ver Horas Universitarias
+                        </a>
+                    </div>
+                </div>
+            </div>
+        }
+
+        <!-- Mis Asistencias - Solo para Alumnos -->
+        @if (UsuarioSesionService.EsAlumno && EstaAutenticado)
+        {
+            <div class="col-lg-4 col-md-6 mb-4">
+                <div class="card h-100 card-hover shadow-sm border-0">
+                    <img src="imagenes/logofiad.png" class="card-img-top img-fluid" alt="Mis Asistencias" style="height: 250px; object-fit: cover; border-radius: 0.5rem;">
+                    <div class="card-body d-flex flex-column justify-content-between">
+                        <h5 class="card-title text-center fw-bold mb-3">Mis Asistencias</h5>
+                        <a href="/HoraUniversitaria/misAsistencias" class="btn btn-success btn-lg rounded-pill">
+                            <i class="bi bi-person-check-fill me-2"></i>Ver Mis Asistencias
+                        </a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<style>
+    .card-hover {
+        transition: transform 0.2s ease-in-out;
+    }
+
+    .card-hover:hover {
+        transform: scale(1.05);
+    }
+</style>
+
+@code {
+    // Determina si el usuario está autenticado
+    private bool EstaAutenticado => UsuarioSesionService.IdUsuario > 0;
+}

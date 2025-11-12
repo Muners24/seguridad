@@ -1,0 +1,175 @@
+﻿@page "/asistencia/{IdActividad:int}"
+@using Servicios.Repositorios.HoraUniversitaria
+@inject AsistenciaServicios AsistenciaServicios
+
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-7 col-lg-6">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-success text-white text-center">
+                    <h3 class="mb-0">
+                        <i class="bi bi-person-check-fill"></i> Tomar Asistencia
+                    </h3>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label for="matriculaInput" class="form-label fw-bold">Matrícula del estudiante</label>
+                        <input id="matriculaInput" @bind="matricula" class="form-control form-control-lg" placeholder="Ejemplo: 300000" @onkeydown="OnEnterPress" @onkeyup="BuscarNombreAlumno" autofocus />
+                    </div>
+                    @if (!string.IsNullOrEmpty(nombreAlumno) || !string.IsNullOrEmpty(correoAlumno))
+                    {
+                        <div class="alert alert-info mb-3">
+                            @if (!string.IsNullOrEmpty(nombreAlumno))
+                            {
+                                <p class="mb-1"><i class="bi bi-person"></i> <strong>Estudiante:</strong> @nombreAlumno</p>
+                            }
+                            @if (!string.IsNullOrEmpty(correoAlumno))
+                            {
+                                <p class="mb-0"><i class="bi bi-envelope"></i> <strong>Correo:</strong> @correoAlumno</p>
+                            }
+                        </div>
+                    }
+                    <div class="d-grid gap-2">
+                        <button @onclick="TomarAsistencia" class="btn btn-success btn-lg">
+                            <i class="bi bi-check-circle"></i> Registrar Asistencia
+                        </button>
+                    </div>
+                    @if (!string.IsNullOrEmpty(mensaje))
+                    {
+                        <div class="alert @alertClass mt-4 fade show" role="alert">
+                            @mensaje
+                        </div>
+                    }
+                </div>
+            </div>
+
+            @if (asistenciasRegistradas.Any())
+            {
+                <div class="card mt-4 shadow-sm border-0">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0"><i class="bi bi-list-check"></i> Asistencias Registradas</h5>
+                    </div>
+                    <div class="card-body">                        <div class="d-flex flex-column w-100">
+                            @foreach (var item in asistenciasRegistradas)
+                            {
+                                <div class="badge bg-primary fs-6 px-3 py-2 mb-2 text-wrap text-start" style="max-width: 100%;">
+                                    <i class="bi bi-person-badge me-1"></i> @item
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public int IdActividad { get; set; }
+
+    private string? matricula;
+    private string? mensaje;
+    private string? alertClass;
+    private string? nombreAlumno;
+    private string? correoAlumno;
+    private List<string> asistenciasRegistradas = new();
+    private System.Threading.Timer? debounceTimer;private async Task TomarAsistencia()
+    {
+        if (string.IsNullOrWhiteSpace(matricula))
+        {
+            mensaje = "❌ Error: Ingresa una matrícula válida.";
+            alertClass = "alert-danger";
+            return;
+        }
+
+        // Obtener los datos actualizados del alumno para estar seguros de tener la información correcta
+        await ObtenerDatosAlumno();
+        
+        var resultado = await AsistenciaServicios.TomarAsistencia(matricula, IdActividad);
+
+        if (resultado.Resultado)
+        {
+            mensaje = "✅ Listo: Asistencia registrada y correo enviado correctamente.";
+            alertClass = "alert-success";
+            
+            // Agregar la matrícula con el nombre y correo del alumno a la lista de asistencias
+            string displayText = matricula;
+            if (!string.IsNullOrEmpty(nombreAlumno) && !string.IsNullOrEmpty(correoAlumno))
+            {
+                displayText = $"{matricula} - {nombreAlumno} - {correoAlumno}";
+            }
+            else if (!string.IsNullOrEmpty(nombreAlumno))
+            {
+                displayText = $"{matricula} - {nombreAlumno}";
+            }
+            asistenciasRegistradas.Add(displayText);
+            
+            // Limpiar los campos
+            matricula = string.Empty;
+            nombreAlumno = string.Empty;
+            correoAlumno = string.Empty;
+        }
+        else
+        {
+            mensaje = "❌ Error: " + string.Join(" | ", resultado.Mensajes);
+            alertClass = "alert-danger";
+        }
+    }    private async Task OnEnterPress(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await TomarAsistencia();
+        }
+    }
+
+    private void BuscarNombreAlumno(KeyboardEventArgs e)
+    {
+        // Ignorar teclas especiales como Enter, Tab, etc.
+        if (e.Key == "Enter" || e.Key == "Tab" || e.Key == "Escape")
+            return;
+
+        // Limpiar los datos del alumno si la matrícula está vacía
+        if (string.IsNullOrWhiteSpace(matricula))
+        {
+            nombreAlumno = string.Empty;
+            correoAlumno = string.Empty;
+            return;
+        }
+
+        // Debounce para evitar muchas búsquedas al escribir rápido
+        debounceTimer?.Dispose();
+        debounceTimer = new System.Threading.Timer(async _ =>
+        {
+            await InvokeAsync(async () =>
+            {
+                if (matricula?.Length >= 5) // Solo buscar si hay al menos 5 caracteres
+                {
+                    await ObtenerDatosAlumno();
+                    StateHasChanged();
+                }
+            });
+        }, null, 300, System.Threading.Timeout.Infinite);
+    }    private async Task ObtenerDatosAlumno()
+    {
+        if (string.IsNullOrWhiteSpace(matricula))
+        {
+            nombreAlumno = string.Empty;
+            correoAlumno = string.Empty;
+            return;
+        }
+
+        var resultado = await AsistenciaServicios.ObtenerNombreAlumnoPorMatricula(matricula);
+        
+        if (resultado.Resultado && resultado.Entidad != null)
+        {
+            nombreAlumno = resultado.Entidad.Nombre;
+            correoAlumno = resultado.Entidad.Correo;
+        }
+        else
+        {
+            nombreAlumno = string.Empty;
+            correoAlumno = string.Empty;
+        }
+    }
+}

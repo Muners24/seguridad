@@ -1,0 +1,302 @@
+@page "/HorasUniversitarias/ModificarHoraUniversitaria/{IdHoraUniversitaria:int}"
+@using Entidades.Modelos.HoraUniversitaria
+@using Servicios.Repositorios.HoraUniversitaria
+@using Microsoft.AspNetCore.Components
+@inject HoraUniversitariaServicios HoraUniversitariaServicios
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JS
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-success text-white text-center rounded-top">
+                    <h3 class="mb-0 fw-bold">
+                        <i class="bi bi-pencil-square me-2"></i>
+                        Modificar Hora Universitaria
+                        @* <span class="badge bg-light text-success ms-2">ID @IdHoraUniversitaria</span> *@
+                    </h3>
+                </div>
+                <div class="card-body p-4">
+                    <EditForm Model="@horaUniversitaria" OnValidSubmit="@OnSubmit">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary />
+
+                        @if (!string.IsNullOrEmpty(mensajeResultado))
+                        {
+                            <div class="alert @(exito ? "alert-success" : "alert-danger") mb-4">
+                                @mensajeResultado
+                            </div>
+                        }
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-success">
+                                <i class="bi bi-calendar-plus me-2"></i>Nombre
+                            </label>
+                            <div class="input-group-custom">
+                                <span class="input-group-text-custom"><i class="bi bi-person-lines-fill"></i></span>
+                                <InputText class="form-control" @bind-Value="horaUniversitaria.Nombre" placeholder="Nombre de la hora universitaria" />
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-success">
+                                <i class="bi bi-calendar3 me-2"></i>Fecha
+                            </label>
+                            <div class="input-group-custom">
+                                <span class="input-group-text-custom"><i class="bi bi-calendar3"></i></span>
+                                <InputDate class="form-control" @bind-Value="horaUniversitaria.Fecha" />
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-success">
+                                <i class="bi bi-clock me-2"></i>Periodo
+                            </label>
+                            <div class="input-group-custom position-relative">
+                                <span class="input-group-text-custom"><i class="bi bi-clock"></i></span>
+                                <InputText class="form-control"
+                                           @bind-Value="horaUniversitaria.Periodo"
+                                           placeholder="Escribe o selecciona un periodo"
+                                           @oninput="FiltrarPeriodos" />
+                                @if (!string.IsNullOrWhiteSpace(horaUniversitaria.Periodo) && PeriodosFiltrados.Any())
+                                {
+                                    <ul class="list-group position-absolute w-100" style="z-index:10; max-height:160px; overflow-y:auto; left:0; top:100%;">
+                                        @foreach (var periodo in PeriodosFiltrados)
+                                        {
+                                            <li class="list-group-item list-group-item-action"
+                                                style="cursor:pointer"
+                                                @onclick="() => SeleccionarPeriodo(periodo)">
+                                                @periodo
+                                            </li>
+                                        }
+                                    </ul>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-success btn-lg rounded-pill shadow" disabled="@guardando">
+                                @if (guardando)
+                                {
+                                    <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                    <span>Guardando...</span>
+                                }
+                                else
+                                {
+                                    <i class="bi bi-check-circle me-2"></i>
+                                    <span>Guardar Cambios</span>
+                                }
+                            </button>
+                        </div>
+                    </EditForm>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .card {
+        border-radius: 18px !important;
+        box-shadow: 0 6px 24px rgba(40, 167, 69, 0.1),
+            0 1.5px 8px rgba(0, 0, 0, 0.08);
+        background: #fff;
+        overflow: hidden;
+        transition: box-shadow 0.3s, transform 0.3s;
+    }
+    .card-header {
+        background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%) !important;
+        border-radius: 18px 18px 0 0 !important;
+        padding: 2rem 1rem 1.2rem 1rem;
+        box-shadow: 0 2px 12px rgba(40, 167, 69, 0.1);
+        position: relative;
+    }
+    .card-header h3 {
+        font-size: 2rem;
+        letter-spacing: 0.5px;
+        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        color: #fff;
+    }
+    .card-body {
+        background: #fff;
+        border-radius: 0 0 18px 18px !important;
+    }
+    .form-label {
+        font-size: 1.13rem;
+        font-weight: 600;
+        color: #1e7e34;
+        letter-spacing: 0.2px;
+        margin-bottom: 0.5rem;
+    }
+    .input-group-custom {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .input-group-text-custom {
+        background: #e9f5ee;
+        color: #28a745;
+        border-radius: 8px;
+        padding: 0.65em 0.9em;
+        font-size: 1.25rem;
+        display: flex;
+        align-items: center;
+        border: 1.5px solid #e0e0e0;
+        box-shadow: 0 1px 4px rgba(40, 167, 69, 0.04);
+        min-width: 50px;
+        justify-content: center;
+    }
+    .form-control,
+    .form-select {
+        flex: 1 1 auto;
+        border-radius: 10px;
+        border: 1.5px solid #e0e0e0;
+        font-size: 1.08rem;
+        padding: 0.7em 1em;
+        background: #f9fbe7;
+        transition: border-color 0.2s, box-shadow 0.2s;
+        box-shadow: 0 1px 4px rgba(40, 167, 69, 0.04);
+    }
+    .form-control:focus,
+    .form-select:focus {
+        border-color: #28a745;
+        box-shadow: 0 0 0 2px #c8e6c9;
+        background: #fff;
+    }
+    .btn-success {
+        background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%);
+        border: none;
+        transition: all 0.3s;
+        font-size: 1.13rem;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        padding: 0.8em 0;
+        border-radius: 50px;
+        box-shadow: 0 4px 16px rgba(40, 167, 69, 0.13);
+    }
+    .btn-success:hover {
+        transform: translateY(-2px) scale(1.03);
+        box-shadow: 0 10px 24px rgba(40, 167, 69, 0.22);
+        background: linear-gradient(135deg, #1e7e34 0%, #28a745 100%);
+    }
+    .alert-success,
+    .alert-danger {
+        font-size: 1.08rem;
+        border-radius: 10px;
+        font-weight: 600;
+        letter-spacing: 0.2px;
+        box-shadow: 0 2px 8px rgba(40, 167, 69, 0.08);
+    }
+</style>
+
+@code {
+    [Parameter]
+    public int IdHoraUniversitaria { get; set; }
+
+    private bool guardando = false;
+    private string mensajeResultado = "";
+    private bool exito = false;
+
+    public class HoraUniversitariaModel
+    {
+        public string Nombre { get; set; } = "";
+        public DateTime Fecha { get; set; } = DateTime.Today;
+        public string Periodo { get; set; } = "";
+    }
+
+    private HoraUniversitariaModel horaUniversitaria = new();
+
+    private List<string> PeriodosExistentes = new();
+    private List<string> PeriodosFiltrados = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Cargar la hora universitaria existente
+        var resultado = await HoraUniversitariaServicios.ObtenerHoraUniversitariaPorId(IdHoraUniversitaria);
+        if (resultado != null && resultado.Entidad != null)
+        {
+            var hu = resultado.Entidad;
+            horaUniversitaria = new HoraUniversitariaModel
+            {
+                Nombre = hu.Nombre,
+                Fecha = hu.Fecha,
+                Periodo = hu.Periodo
+            };
+        }
+        else
+        {
+            mensajeResultado = "No se pudo cargar la hora universitaria.";
+        }
+
+        // Cargar periodos existentes para sugerencias
+        var horas = await HoraUniversitariaServicios.ListarHorasUniversitarias();
+        PeriodosExistentes = horas
+            .Select(h => h.Periodo)
+            . Distinct()
+            .OrderByDescending(p => p)
+            .ToList();
+    }
+
+    private async Task OnSubmit()
+    {
+        try
+        {
+            guardando = true;
+            mensajeResultado = "";
+            exito = false;
+
+            var nuevaHora = new E_HoraUniversitaria
+            {
+                IdHoraUniversitaria = IdHoraUniversitaria,
+                Nombre = horaUniversitaria.Nombre,
+                Fecha = horaUniversitaria.Fecha,
+                Periodo = horaUniversitaria.Periodo,
+            };
+
+            var resultado = await HoraUniversitariaServicios.ModificarHoraUniversitaria(nuevaHora);
+
+            if (resultado.Resultado)
+            {
+                exito = true;
+                await JS.InvokeVoidAsync("Swal.fire", new
+                {
+                    title = "¡Hora universitaria modificada!",
+                    text = "Los cambios se guardaron correctamente.",
+                    icon = "success",
+                    confirmButtonColor = "#28a745",
+                    confirmButtonText = "Aceptar"
+                });
+                NavigationManager.NavigateTo("/HorasUniversitarias");
+            }
+            else
+            {
+                mensajeResultado = $"Error al modificar la hora universitaria: {string.Join(", ", resultado.Mensajes)}";
+            }
+        }
+        catch (Exception ex)
+        {
+            mensajeResultado = $"Error inesperado: {ex.Message}";
+        }
+        finally
+        {
+            guardando = false;
+            StateHasChanged();
+        }
+    }
+
+    private void FiltrarPeriodos(ChangeEventArgs e)
+    {
+        var texto = e.Value?.ToString() ?? "";
+        horaUniversitaria.Periodo = texto;
+        PeriodosFiltrados = PeriodosExistentes
+            .Where(p => p.Contains(texto, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+    }
+
+    private void SeleccionarPeriodo(string periodo)
+    {
+        horaUniversitaria.Periodo = periodo;
+        PeriodosFiltrados.Clear();
+    }
+}

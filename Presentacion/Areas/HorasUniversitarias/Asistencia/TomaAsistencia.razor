@@ -1,0 +1,63 @@
+﻿@page "/TomaAsistencia"
+@using System.ComponentModel.DataAnnotations
+
+<h3>Toma de Asistencia2</h3>
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+
+            @if (matriculasEnviadas.Any())
+            {
+                <div class="mb-4">
+                    <h5>Matrículas enviadas:</h5>
+                    <ul class="list-group">
+                        @foreach (var matricula in matriculasEnviadas)
+                        {
+                            <li class="list-group-item">@matricula</li>
+                        }
+                    </ul>
+                </div>
+            }
+
+            <EditForm Model="@asistenciaModel" OnValidSubmit="TomarAsistencia">
+                <DataAnnotationsValidator />
+                @* <ValidationSummary /> *@
+
+                <div class="input-group input-group-lg mb-3">
+                    <InputNumber @bind-Value="asistenciaModel.Matricula"
+                                 class="form-control"
+                                 placeholder="Ingrese matrícula"
+                                 aria-label="Matrícula"
+                                 min="10000"
+                                 max="9999999" />
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        Tomar asistencia
+                    </button>
+                </div>
+                <ValidationMessage For="@(() => asistenciaModel.Matricula)" />
+            </EditForm>
+        </div>
+    </div>
+</div>
+
+@code {
+    private AsistenciaModel asistenciaModel = new();
+    private List<int> matriculasEnviadas = new();
+
+    private void TomarAsistencia()
+    {
+        if (asistenciaModel.Matricula.HasValue)
+        {
+            matriculasEnviadas.Add(asistenciaModel.Matricula.Value);
+            asistenciaModel = new(); // Limpiar el input después de enviar
+        }
+    }
+
+    public class AsistenciaModel
+    {
+        [Required(ErrorMessage = "La matrícula es obligatoria.")]
+        [Range(10000, 9999999, ErrorMessage = "La matrícula debe ser un número de 5 digitos hasta 7 maximo.")]
+        public int? Matricula { get; set; }
+    }
+}

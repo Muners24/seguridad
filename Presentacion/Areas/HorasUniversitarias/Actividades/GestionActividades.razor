@@ -1,0 +1,323 @@
+﻿@page "/HoraUniversitaria/GestionActividades"
+@page "/HoraUniversitaria/GestionActividades/{IdHoraUniversitaria:int}"
+@using Entidades.Generales
+@using Entidades.Modelos.HoraUniversitaria
+@using Servicios.Repositorios.HoraUniversitaria
+@using Microsoft.AspNetCore.Components
+@inject ActividadServicios ActividadServicios
+@inject HoraUniversitariaServicios HoraUniversitariaServicios
+@inject NavigationManager NavigationManager
+@inject UsuarioSesionService UsuarioSesionService
+
+<div class="container-fluid py-4">
+    <div class="text-center mb-5">
+        <h2 class="display-4 fw-bold text-success mb-3">Agenda de Actividades</h2>
+        <p class="lead text-muted">Descubre todas las actividades programadas</p>
+        @if (EsAdmin && IdHoraUniversitaria.HasValue)
+        {
+            <button class="btn btn-success btn-lg mt-3" @onclick="() => IrACrearActividad(IdHoraUniversitaria.Value)">
+                <i class="bi bi-calendar-plus me-2"></i>
+                Crear Nueva Actividad
+            </button>
+        }
+    </div>
+
+    @if (cargando)
+    {
+        <div class="d-flex justify-content-center">
+            <div class="spinner-border text-success" role="status">
+                <span class="visually-hidden">Cargando...</span>
+            </div>
+        </div>
+    }
+    else if (actividades.ToArray().Length == 0)
+    {
+        <div class="alert alert-info text-center">
+            No hay actividades programadas en este momento.
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            @foreach (var actividad in actividades)
+    {
+        <div class="col-lg-4 col-md-6">
+            <div class="card h-100 shadow-lg border-0 activity-card d-flex flex-column position-relative">
+                <div class="ribbon @(actividad.Modalidad == "Virtual" ? "ribbon-virtual" : actividad.Modalidad == "Híbrida" ? "ribbon-hibrida" : "ribbon-presencial")">
+                    @actividad.Modalidad
+                </div>
+                <div class="card-header bg-gradient text-white text-center py-4"
+                    style="background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%);">
+                    <h4 class="card-title mb-1 mt-2 fw-bold text-success display-6">@actividad.NombreActividad</h4>
+                    <span class="badge badge-custom fs-6 mt-2">
+                        <i class="fas fa-clock me-1"></i> @actividad.Horario
+                    </span>
+                </div>
+                <div class="card-body flex-grow-1 px-4 py-3">
+                    <div class="activity-details">
+                        <div class="detail-item mb-2">
+                            <i class="fas fa-user-tie text-success me-2"></i>
+                            <strong>Ponente:</strong> <span class="text-dark">@actividad.DatosPonente</span>
+                        </div>
+                        <div class="detail-item mb-2">
+                            <i class="fas fa-map-marker-alt text-danger me-2"></i>
+                            <strong>Lugar:</strong> <span class="text-dark">@actividad.LugarAsignado</span>
+                        </div>
+                        @if(actividad.Modalidad != "Presencial" && !string.IsNullOrEmpty(actividad.Link))
+                        {
+                            <div class="detail-item mb-2">
+                                <i class="fas fa-link text-primary me-2"></i>
+                                <strong>Enlace:</strong>
+                                <a href="@actividad.Link" target="_blank" class="enlace-actividad">@actividad.Link</a>
+                            </div>
+                        }
+                    </div>
+                </div>
+         <div class="card-footer bg-white p-3 mt-auto border-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
+   @if (EsAdmin)
+    {
+        <button class="btn btn-warning flex-grow-1 fw-bold shadow-sm"
+            @onclick="() => IrAEditarActividad(actividad.IdActividad)">
+            <i class="bi bi-pencil-square me-2"></i>Editar
+        </button>
+        <button class="btn btn-danger flex-grow-1 fw-bold shadow-sm"
+            @onclick="() => IrABorrarActividad(actividad.IdActividad)">
+            <i class="bi bi-trash-fill me-2"></i>Eliminar
+        </button>
+        <button class="btn btn-primary flex-grow-1 fw-bold shadow-sm"
+            @onclick="() => IrATomarAsistencia(actividad.IdActividad)">
+            <i class="bi bi-person-check me-2"></i> Tomar Asistencia
+        </button>
+    }
+    else if (EsDocente)
+    {
+        <button class="btn btn-primary flex-grow-1 fw-bold shadow-sm"
+            @onclick="() => IrATomarAsistencia(actividad.IdActividad)">
+            <i class="bi bi-person-check me-2"></i> Tomar Asistencia
+        </button>
+    }
+    else
+    {
+        // Alumno no ve nada, así que no hay código aquí
+    }
+</div>
+            </div>
+        </div>
+    }
+        </div>
+    }
+</div>
+
+
+
+@code {
+    private IEnumerable<E_Actividad> actividades = new List<E_Actividad>();
+    private bool cargando = true;
+    [Parameter]
+    public int? IdHoraUniversitaria { get; set; }
+
+ // Determina si el usuario está autenticado
+    private bool EstaAutenticado => UsuarioSesionService.IdUsuario > 0;
+
+    // Determina el rol del usuario
+    private bool EsDocente => UsuarioSesionService.IdRol == 1; // Ajusta según tu lógica
+    private bool EsAdmin => UsuarioSesionService.IdRol == 2; // Ajusta según tu lógica
+    private bool EsAlumno => UsuarioSesionService.IdRol == 3; // Ajusta según tu lógica
+    private void IrACrearActividad(int idHoraUniversitaria)
+    {
+        NavigationManager.NavigateTo($"/HoraUniversitaria/CrearActividad/{idHoraUniversitaria}");
+    }
+    private void IrAEditarActividad(int IdActividad)
+    {
+        NavigationManager.NavigateTo($"/HoraUniversitaria/EditarActividad/{IdActividad}");
+    }
+
+    private void IrABorrarActividad(int IdActividad)
+    {
+        NavigationManager.NavigateTo($"/HoraUniversitaria/BorrarActividad/{IdActividad}");
+    }
+private void IrATomarAsistencia(int IdActividad)
+{
+    NavigationManager.NavigateTo($"/asistencia/{IdActividad}");
+}
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            int idHora = 0;
+
+            if (IdHoraUniversitaria.HasValue)
+            {
+                idHora = IdHoraUniversitaria.Value;
+            }
+            else
+            {
+                // Llama a tu servicio para obtener la última hora universitaria
+                var resultado = await HoraUniversitariaServicios.ObtenerUltimaHoraUniversitaria();
+                if (resultado.Resultado && resultado is ResultadoAcciones<E_HoraUniversitaria> res && res.Entidad != null)
+                {
+                    idHora = res.Entidad.IdHoraUniversitaria;
+                }
+                else
+                {
+                    // Si no hay horas, no busques actividades
+                    actividades = new List<E_Actividad>();
+                    cargando = false;
+                    return;
+                }
+            }
+
+            actividades = await ActividadServicios.ObtenerTodasLasActividadesHU(idHora);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error al cargar actividades: {ex.Message}");
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+}
+
+<style>
+    .activity-card {
+        transition: all 0.3s cubic-bezier(.4,2,.3,1);
+        border-radius: 20px !important;
+        overflow: hidden;
+        box-shadow: 0 8px 32px rgba(40, 167, 69, 0.10), 0 1.5px 8px rgba(0,0,0,0.08);
+        background: #f8f9fa;
+        position: relative;
+    }
+
+    .activity-card:hover {
+        transform: scale(1.03) translateY(-8px) rotate(-1deg);
+        box-shadow: 0 24px 48px rgba(40, 167, 69, 0.18), 0 4px 24px rgba(0,0,0,0.12);
+        z-index: 2;
+    }
+
+    .card-header {
+        border-radius: 20px 20px 0 0 !important;
+        position: relative;
+        padding: 2rem 1rem 1.2rem 1rem;
+        background-size: 200% 200%;
+        animation: gradientMove 4s ease infinite;
+    }
+
+    @@keyframes gradientMove {
+        0% {background-position: 0% 50%;}
+        50% {background-position: 100% 50%;}
+        100% {background-position: 0% 50%;}
+    }
+
+    .card-title {
+        font-size: 1.5rem;
+        letter-spacing: 0.5px;
+        text-shadow: 0 2px 8px rgba(0,0,0,0.10);
+    }
+
+    .badge-custom {
+        background: linear-gradient(90deg, #ffe066 0%, #fffbe6 100%);
+        color: #1e7e34;
+        border-radius: 8px;
+        padding: 0.4em 1.1em;
+        font-weight: 600;
+        box-shadow: 0 2px 8px rgba(255,224,102,0.15);
+    }
+
+    .detail-item {
+        padding: 0.5rem 0;
+        border-bottom: 1px solid #e9ecef;
+        font-size: 1.08rem;
+    }
+    .detail-item:last-child {
+        border-bottom: none;
+    }
+
+    .enlace-actividad {
+        color: #00723F;
+        font-weight: 600;
+        word-break: break-all;
+        transition: color 0.2s;
+    }
+    .enlace-actividad:hover {
+        color: #28a745;
+        text-decoration: underline;
+    }
+
+    .card-footer {
+        border-radius: 0 0 20px 20px !important;
+        background: #fff;
+        box-shadow: 0 -2px 8px rgba(40, 167, 69, 0.05);
+    }
+
+    .btn-warning, .btn-danger {
+        font-size: 1.08rem;
+        border-radius: 8px;
+        padding: 0.6em 0.5em;
+        transition: all 0.2s;
+    }
+    .btn-warning:hover {
+        background: linear-gradient(90deg, #ffe066 0%, #ffd700 100%);
+        color: #1e7e34;
+        transform: scale(1.05);
+    }
+    .btn-danger:hover {
+        background: linear-gradient(90deg, #ff6f61 0%, #ff1744 100%);
+        color: #fff;
+        transform: scale(1.05);
+    }
+    .w-48 { width: 48%; }
+
+    /* Ribbon para modalidad */
+    .ribbon {
+        position: absolute;
+        top: 18px;
+        right: -38px;
+        z-index: 10;
+        width: 160px;
+        background: #28a745;
+        color: #fff;
+        text-align: center;
+        font-weight: 700;
+        font-size: 1rem;
+        padding: 0.4em 0;
+        transform: rotate(30deg);
+        box-shadow: 0 2px 8px rgba(40, 167, 69, 0.15);
+        letter-spacing: 1px;
+        opacity: 0.95;
+    }
+    .ribbon-virtual {
+        background: linear-gradient(90deg, #007bff 0%, #00c6ff 100%);
+    }
+    .ribbon-hibrida {
+        background: linear-gradient(90deg, #ffb347 0%, #ffcc33 100%);
+        color: #1e7e34;
+    }
+    .ribbon-presencial {
+        background: linear-gradient(90deg, #28a745 0%, #1e7e34 100%);
+    }
+
+    .card-title {
+    font-size: 1.6rem;
+    letter-spacing: 0.5px;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    color: #ffffff;
+    font-weight: 700;
+    position: relative;
+    display: inline-block;
+}
+
+.card-title::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: -5px;
+    width: 70px;
+    height: 3px;
+    background: rgba(255,255,255,0.6);
+    transform: translateX(-50%);
+    border-radius: 3px;
+}
+
+</style>

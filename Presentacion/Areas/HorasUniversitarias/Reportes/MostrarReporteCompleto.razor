@@ -1,0 +1,471 @@
+@page "/Reportes/Completo"
+@using Entidades.DTO.Reportes
+@using Entidades.Generales
+@using Servicios.Repositorios.Reportes
+@inject ReportesServicios ReportesServicios
+@inject NavigationManager Navigation
+@inject IJSRuntime JSRuntime
+@inject EstadoReportesServicio EstadoReportes
+
+<PageTitle>Reporte Completo - Sistema de Horas Universitarias</PageTitle>
+
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h3 class="card-title mb-0">
+                                <i class="bi bi-file-earmark-text me-2"></i>
+                                Reporte Completo
+                            </h3>
+                            <p class="card-text mb-0 mt-2">
+                                Vista integral del sistema de horas universitarias
+                            </p>
+                        </div>
+                        <div>
+                            <button class="btn btn-outline-light me-2" @onclick="ExportarReporte">
+                                <i class="bi bi-file-excel me-1"></i>
+                                Exportar Excel
+                            </button>
+                            <button class="btn btn-light" @onclick="VolverReportes">
+                                <i class="bi bi-arrow-left me-1"></i>
+                                Volver
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (Cargando)
+    {
+            <div class="d-flex justify-content-center align-items-center" style="height: 400px;">
+                <div class="text-center">
+                    <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status">
+                        <span class="visually-hidden">Cargando...</span>
+                    </div>
+                    <p class="mt-3 text-muted">Cargando reporte completo...</p>
+                </div>
+            </div>
+    }
+    else if (ReporteCompleto != null)
+    {
+            <!-- Información del Reporte -->
+            <div class="row mb-4">
+                <div class="col-12">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-light">
+                            <h5 class="card-title mb-0">
+                                <i class="bi bi-info-circle me-2"></i>
+                                Información del Reporte
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <p><strong>Fecha de Generación:</strong> @ReporteCompleto.ResumenGeneral.FechaGeneracion.ToString("dd/MM/yyyy HH:mm")</p>
+                                    <p><strong>Tipo de Reporte:</strong> @ReporteCompleto.ResumenGeneral.TipoReporte</p>
+                                    <p><strong>Total de Registros:</strong> @ReporteCompleto.ResumenGeneral.TotalRegistros</p>
+                                    <p><strong>Generado por:</strong> @ReporteCompleto.ResumenGeneral.GeneradoPor</p>
+                                </div>
+                                <div class="col-md-6">
+                                    <p><strong>Carrera:</strong> @(FiltrosAplicados?.Carrera ?? "Todas las carreras")</p>
+                                    <p><strong>Periodo:</strong> @(FiltrosAplicados?.Periodo ?? "Todos los periodos")</p>
+                                    <p><strong>Modalidad:</strong> @(FiltrosAplicados?.Modalidad ?? "Todas las modalidades")</p>
+                                    <p><strong>Facultad:</strong> @(FiltrosAplicados?.Facultad ?? "Todas las facultades")</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Estadísticas Generales -->
+            @if (ReporteCompleto.Estadisticas != null)
+            {
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <div class="card border-0 shadow-sm">
+                                <div class="card-header bg-success text-white">
+                                    <h5 class="card-title mb-0">
+                                        <i class="bi bi-graph-up me-2"></i>
+                                        Estadísticas Generales
+                                    </h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row text-center mb-4">
+                                        <div class="col-md-3 mb-3">
+                                            <div class="card bg-primary text-white h-100">
+                                                <div class="card-body">
+                                                    <i class="bi bi-calendar-check display-4 mb-2"></i>
+                                                    <h3>@ReporteCompleto.Estadisticas.TotalHorasUniversitarias</h3>
+                                                    <p class="mb-0">Horas Universitarias</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3 mb-3">
+                                            <div class="card bg-info text-white h-100">
+                                                <div class="card-body">
+                                                    <i class="bi bi-calendar-event display-4 mb-2"></i>
+                                                    <h3>@ReporteCompleto.Estadisticas.TotalActividades</h3>
+                                                    <p class="mb-0">Actividades</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3 mb-3">
+                                            <div class="card bg-warning text-white h-100">
+                                                <div class="card-body">
+                                                    <i class="bi bi-people display-4 mb-2"></i>
+                                                    <h3>@ReporteCompleto.Estadisticas.TotalAlumnosParticipantes</h3>
+                                                    <p class="mb-0">Alumnos Participantes</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3 mb-3">
+                                            <div class="card bg-success text-white h-100">
+                                                <div class="card-body">
+                                                    <i class="bi bi-percent display-4 mb-2"></i>
+                                                                                        <h3>@ReporteCompleto.Estadisticas.PromedioParticipantesPorActividad.ToString("F1")</h3>
+                                    <p class="mb-0">Promedio Participantes por Actividad</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Estadísticas por Carrera -->
+                                    @if (ReporteCompleto.Estadisticas.EstadisticasPorCarrera?.Any() == true)
+                                    {
+                                            <div class="row">
+                                                <div class="col-12">
+                                                    <h6 class="fw-bold mb-3">
+                                                        <i class="bi bi-mortarboard me-2"></i>
+                                                        Estadísticas por Carrera
+                                                    </h6>
+                                                    <div class="table-responsive">
+                                                        <table class="table table-striped table-hover">
+                                                            <thead class="table-dark">
+                                                                <tr>
+                                                                    <th>Carrera</th>
+                                                                    <th class="text-center">Total Estudiantes</th>
+                                                                    <th class="text-center">Participantes</th>
+                                                                    <th class="text-center">% Participación</th>
+                                                                    <th class="text-center">% Asistencia</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody>
+                                                                @foreach (var carrera in ReporteCompleto.Estadisticas.EstadisticasPorCarrera)
+                                                                {
+                                                                        <tr>
+                                                                            <td>
+                                                                                <strong>@carrera.NombreCarrera</strong>
+                                                                                @if (!string.IsNullOrEmpty(carrera.AliasCarrera))
+                                                                                {
+                                                                                        <br>
+                                                                
+                                                                                        <small class="text-muted">@carrera.AliasCarrera</small>
+                                                                                }
+                                                                            </td>
+                                                                            <td class="text-center">@carrera.TotalEstudiantes</td>
+                                                                            <td class="text-center">@carrera.EstudiantesParticipantes</td>
+                                                                            <td class="text-center">
+                                                                                <span class="badge bg-info">@carrera.PorcentajeParticipacion.ToString("F1")%</span>
+                                                                            </td>
+                                                                            <td class="text-center">
+                                                                                <span class="badge @(carrera.PorcentajeParticipacion >= 80 ? "bg-success" : carrera.PorcentajeParticipacion >= 60 ? "bg-warning" : "bg-danger")">
+                                                                                    @carrera.PorcentajeParticipacion.ToString("F1")%
+                                                                                </span>
+                                                                            </td>
+                                                                        </tr>
+                                                                }
+                                                            </tbody>
+                                                        </table>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                    }
+
+                                    <!-- Estadísticas por Modalidad -->
+                                    @if (ReporteCompleto.Estadisticas.EstadisticasPorModalidad?.Any() == true)
+                                    {
+                                            <div class="row mt-4">
+                                                <div class="col-md-6">
+                                                    <h6 class="fw-bold mb-3">
+                                                        <i class="bi bi-diagram-3 me-2"></i>
+                                                        Por Modalidad
+                                                    </h6>
+                                                    <div class="table-responsive">
+                                                        <table class="table table-sm table-striped">
+                                                            <thead class="table-secondary">
+                                                                <tr>
+                                                                    <th>Modalidad</th>
+                                                                    <th class="text-center">Actividades</th>
+                                                                    <th class="text-center">Participantes</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody>
+                                                                @foreach (var modalidad in ReporteCompleto.Estadisticas.EstadisticasPorModalidad)
+                                                                {
+                                                                        <tr>
+                                                                            <td>@modalidad.Modalidad</td>
+                                                                            <td class="text-center">@modalidad.TotalActividades</td>
+                                                                            <td class="text-center">@modalidad.TotalParticipantes</td>
+                                                                        </tr>
+                                                                }
+                                                            </tbody>
+                                                        </table>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <!-- Estadísticas por Período -->
+                                                    @if (ReporteCompleto.Estadisticas.EstadisticasPorPeriodo?.Any() == true)
+                                                    {
+                                                            <h6 class="fw-bold mb-3">
+                                                                <i class="bi bi-calendar3 me-2"></i>
+                                                                Por Período
+                                                            </h6>
+                                                            <div class="table-responsive">
+                                                                <table class="table table-sm table-striped">
+                                                                    <thead class="table-secondary">
+                                                                        <tr>
+                                                                            <th>Período</th>
+                                                                            <th class="text-center">Actividades</th>
+                                                                            <th class="text-center">Participantes</th>
+                                                                        </tr>
+                                                                    </thead>
+                                                                    <tbody>
+                                                                        @foreach (var periodo in ReporteCompleto.Estadisticas.EstadisticasPorPeriodo)
+                                                                        {
+                                                                                <tr>
+                                                                                    <td>@periodo.Periodo</td>
+                                                                                    <td class="text-center">@periodo.TotalActividades</td>
+                                                                                    <td class="text-center">@periodo.TotalParticipantes</td>
+                                                                                </tr>
+                                                                        }
+                                                                    </tbody>
+                                                                </table>
+                                                            </div>
+                                                    }
+                                                </div>
+                                            </div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+            }
+
+            <!-- Reporte de Actividades -->
+            @if (ReporteCompleto.ReportesActividades?.Any() == true)
+            {
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <div class="card border-0 shadow-sm">
+                                <div class="card-header bg-warning text-dark">
+                                    <h5 class="card-title mb-0">
+                                        <i class="bi bi-calendar-event me-2"></i>
+                                        Actividades (@ReporteCompleto.ReportesActividades.Count)
+                                    </h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="table-responsive">
+                                        <table class="table table-striped table-hover">
+                                            <thead class="table-dark">
+                                                <tr>
+                                                    <th>Actividad</th>
+                                                    <th>Fecha</th>
+                                                    <th>Horario</th>
+                                                    <th>Modalidad</th>
+                                                    <th>Lugar</th>
+                                                    <th>Docente</th>
+                                                    <th class="text-center">Participantes</th>
+                                                    <th class="text-center">Diversidad</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (var actividad in ReporteCompleto.ReportesActividades)
+                                                {
+                                                        <tr>
+                                                            <td>
+                                                                <strong>@actividad.NombreActividad</strong>
+                                                                @if (!string.IsNullOrEmpty(actividad.DatosPonente))
+                                                                {
+                                                                        <br>
+                                                    
+                                                                        <small class="text-muted">@actividad.DatosPonente</small>
+                                                                }
+                                                            </td>
+                                                            <td>@actividad.FechaActividad.ToString("dd/MM/yyyy")</td>
+                                                            <td>@actividad.Horario</td>
+                                                            <td><span class="badge bg-secondary">@actividad.Modalidad</span></td>
+                                                            <td>@actividad.LugarAsignado</td>
+                                                            <td>@actividad.DocenteResponsable</td>
+                                                            <td class="text-center">@actividad.TotalAsistentes</td>
+                                                                                                        <td class="text-center">
+                                                <span class="badge bg-info">
+                                                    @actividad.CarrerasParticipantes carreras
+                                                </span>
+                                            </td>
+                                                        </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+            }
+
+            <!-- Reporte de Asistencia -->
+            @if (ReporteCompleto.ReportesAsistencia?.Any() == true)
+            {
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <div class="card border-0 shadow-sm">
+                                <div class="card-header bg-info text-white">
+                                    <h5 class="card-title mb-0">
+                                        <i class="bi bi-people me-2"></i>
+                                        Resumen de Asistencia (@ReporteCompleto.ReportesAsistencia.Count actividades)
+                                    </h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row text-center mb-4">
+                                        <div class="col-md-4">
+                                            <div class="border rounded p-3 bg-light">
+                                                <h4 class="text-success">@ReporteCompleto.ReportesAsistencia.Sum(r => r.TotalAsistentes)</h4>
+                                                <p class="text-muted mb-0">Total Asistencias</p>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="border rounded p-3 bg-light">
+                                                <h4 class="text-primary">@ReporteCompleto.ReportesAsistencia.Sum(r => r.TotalInscritos)</h4>
+                                                <p class="text-muted mb-0">Total Inscritos</p>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="border rounded p-3 bg-light">
+                                                <h4 class="text-warning">@(ReporteCompleto.ReportesAsistencia.Any() ? ReporteCompleto.ReportesAsistencia.Average(r => r.CarrerasParticipantes).ToString("F1") : "0")</h4>
+                                                <p class="text-muted mb-0">Promedio Carreras por Actividad</p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Top 10 actividades con mejor diversidad -->
+                                    <h6 class="fw-bold mb-3">Top 10 Actividades por Diversidad de Carreras</h6>
+                                    <div class="table-responsive">
+                                        <table class="table table-sm table-striped">
+                                            <thead class="table-secondary">
+                                                <tr>
+                                                    <th>Actividad</th>
+                                                    <th class="text-center">Inscritos</th>
+                                                    <th class="text-center">Asistentes</th>
+                                                    <th class="text-center">Carreras</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (var asistencia in ReporteCompleto.ReportesAsistencia.OrderByDescending(r => r.CarrerasParticipantes).Take(10))
+                                                {
+                                                        <tr>
+                                                            <td>
+                                                                <strong>@asistencia.NombreActividad</strong>
+                                                                <br><small class="text-muted">@asistencia.FechaActividad.ToString("dd/MM/yyyy") - @asistencia.Modalidad</small>
+                                                            </td>
+                                                            <td class="text-center">@asistencia.TotalInscritos</td>
+                                                            <td class="text-center">@asistencia.TotalAsistentes</td>
+                                                            <td class="text-center">
+                                                                <span class="badge bg-info">
+                                                                    @asistencia.CarrerasParticipantes
+                                                                </span>
+                                                            </td>
+                                                        </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+            }
+    }
+    else
+    {
+            <div class="row">
+                <div class="col-12">
+                    <div class="alert alert-warning text-center">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        No hay datos de reporte para mostrar. Genere un reporte completo desde la página principal.
+                        <br>
+                        <button class="btn btn-primary mt-3" @onclick="VolverReportes">
+                            <i class="bi bi-arrow-left me-1"></i>
+                            Ir a Reportes
+                        </button>
+                    </div>
+                </div>
+            </div>
+    }
+</div>
+
+@code {
+    private ReporteCompletoDTO? ReporteCompleto;
+    private FiltrosReporteDTO? FiltrosAplicados;
+    private bool Cargando = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarReporteDesdeEstado();
+    }
+
+    private async Task CargarReporteDesdeEstado()
+    {
+        try
+        {
+            // Cargar el reporte desde el servicio de estado
+            ReporteCompleto = EstadoReportes.UltimoReporteCompleto;
+            FiltrosAplicados = EstadoReportes.UltimosFiltros;
+        }
+        catch (Exception)
+        {
+            // Si no hay datos, el reporte será null
+        }
+        finally
+        {
+            Cargando = false;
+        }
+        
+        // Simular un pequeño delay para el efecto visual
+        await Task.Delay(500);
+    }
+
+    private void VolverReportes()
+    {
+        Navigation.NavigateTo("/Reportes");
+    }    private async Task ExportarReporte()
+    {
+        try
+        {
+            if (ReporteCompleto != null)
+            {
+                var filtros = new FiltrosReporteDTO();
+                var nombreArchivo = ReportesServicios.GenerarNombreArchivo("Completo", filtros);
+                
+                // Construir URL del endpoint
+                var url = "/api/reportes/descargar-completo";
+                
+                // Abrir enlace de descarga en nueva ventana
+                await JSRuntime.InvokeVoidAsync("open", url, "_blank");
+                
+                // Mostrar mensaje de éxito
+                await JSRuntime.InvokeVoidAsync("mostrarMensajeDescarga", $"Descargando {nombreArchivo}.xlsx...");
+            }
+        }
+        catch (Exception ex)
+        {
+            await JSRuntime.InvokeVoidAsync("alert", $"Error al exportar: {ex.Message}");
+        }
+    }
+}

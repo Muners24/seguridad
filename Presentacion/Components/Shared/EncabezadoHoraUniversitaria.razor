@@ -1,0 +1,258 @@
+@inherits LayoutComponentBase
+@using Servicios.Repositorios.HoraUniversitaria
+@inject UsuarioSesionService UsuarioSesionService
+
+<div class="main-wrapper">
+    <header class="top-header bg-verde-primario shadow-sm">
+        <div class="container">
+            <div class="row align-items-center justify-content-center">
+                <div class="col-auto">
+                    <img src="/imagenes/logo_uabc.gif" class="logo-uabc" alt="Logo UABC" />
+                </div>
+                <div class="col text-center">
+                    <div class="header-titles">
+                        <h5 class="mb-1 text-white fw-semibold uabc-title">Universidad Autónoma de Baja California</h5>
+                        <h6 class="mb-0 text-white uabc-subtitle">Facultad de Ingeniería, Arquitectura y Diseño</h6>
+                    </div>
+                </div>
+                <div class="col-auto">
+                    <img src="/imagenes/logo_fiad.png" class="logo-fiad" alt="Logo FIAD" />
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <nav class="nav-bar bg-verde-primario shadow-sm">
+        <div class="container">
+            <div class="nav-links">
+                <NavLink class="nav-link-custom" href="/HoraUniversitaria" Match="NavLinkMatch.All">
+                    <span class="bi bi-house-door-fill me-2"></span>Inicio
+                </NavLink>
+                  @if (EstaAutenticado)
+                {
+                    @if (UsuarioSesionService.EsAlumno)
+                    {
+                        <NavLink class="nav-link-custom" href="/HoraUniversitaria/GestionActividades" Match="NavLinkMatch.All">
+                            <span class="bi bi-calendar-event-fill me-2"></span>Actividades
+                        </NavLink>
+                        
+                        <NavLink class="nav-link-custom" href="/HoraUniversitaria/misAsistencias" Match="NavLinkMatch.All">
+                            <span class="bi bi-person-check-fill me-2"></span>Mis Asistencias
+                        </NavLink>
+                    }
+                    else if (UsuarioSesionService.EsDocente)
+                    {
+                        <NavLink class="nav-link-custom" href="/HoraUniversitaria/GestionActividades" Match="NavLinkMatch.All">
+                            <span class="bi bi-calendar-event-fill me-2"></span>Actividades
+                        </NavLink>
+                    }
+                    else if (UsuarioSesionService.EsAdmin)
+                    {
+                        <NavLink class="nav-link-custom" href="/HorasUniversitarias" Match="NavLinkMatch.All">
+                            <span class="bi bi-calendar-event-fill me-2"></span>Horas Universitarias
+                        </NavLink>
+                        
+                        <NavLink class="nav-link-custom" href="/reportes" Match="NavLinkMatch.All">
+                            <span class="bi bi-file-earmark-bar-graph me-2"></span>Reportes
+                        </NavLink>
+                        
+                        <NavLink class="nav-link-custom" href="/HoraUniversitaria/CrearActividad" Match="NavLinkMatch.All">
+                            <span class="bi bi-plus-circle-fill me-2"></span>Crear Actividad
+                        </NavLink>
+                    }
+                }
+                
+                <div class="ms-auto d-flex">
+                    @if (EstaAutenticado)
+                    {
+                        <div class="dropdown">
+                            <button class="nav-link-custom dropdown-toggle" type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                                <span class="bi bi-person-circle me-2"></span>@UsuarioSesionService.Nombre
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+                                <li><span class="dropdown-item-text">@ObtenerNombreRol(UsuarioSesionService.IdRol)</span></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><button class="dropdown-item" @onclick="CerrarSesion"><span class="bi bi-box-arrow-right me-2"></span>Cerrar Sesión</button></li>
+                            </ul>
+                        </div>
+                    }
+                    else
+                    {
+                        <NavLink class="nav-link-custom" href="/login" Match="NavLinkMatch.All">
+                            <span class="bi bi-box-arrow-in-right me-2"></span>Iniciar Sesión
+                        </NavLink>
+                    }
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        <div class="container py-5">
+            @Body
+        </div>
+    </main>
+
+    <footer class="main-footer bg-verde-primario text-white text-center py-3">
+        <p class="mb-0 small">
+            &copy; @DateTime.Now.Year - Hora Universitaria - FIAD - UABC
+        </p>
+    </footer>
+</div>
+
+<style>
+    /* Estilos generales */
+    .main-wrapper {
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+        background: #f8f9fa;
+    }
+
+    /* Header */
+    .top-header {
+        padding: 1.2rem 0;
+    }
+
+    .logo-uabc,
+    .logo-fiad {
+        width: 60px;
+        height: 85px;
+        object-fit: contain;
+        border-radius: 8px;
+        background: #fff;
+        padding: 4px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .header-titles {
+        text-align: center;
+    }
+
+    .uabc-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+        letter-spacing: 0.6px;
+        text-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+
+    .uabc-subtitle {
+        font-size: 1.05rem;
+        opacity: 0.95;
+        text-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Navbar */
+    .nav-bar {
+        padding: 0.75rem 0;
+        position: sticky;
+        top: 0;
+        z-index: 100;
+    }
+
+    .nav-links {
+        display: flex;
+        justify-content: center; /* Centrar los botones */
+        gap: 1.5rem;
+    }
+
+    .nav-link-custom {
+        color: #fff !important;
+        font-size: 1.15rem;
+        font-weight: 600;
+        padding: 0.6rem 1.4rem;
+        border-radius: 8px;
+        transition: color 0.2s, background 0.2s, box-shadow 0.2s;
+        display: flex;
+        align-items: center;
+        text-decoration: none;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        background: rgba(255, 255, 255, 0.06);
+    }
+
+    .nav-link-custom:hover,
+    .nav-link-custom.active {
+        color: #00723F !important;
+        background: #ffe066;
+        text-decoration: none;
+        box-shadow: 0 4px 16px rgba(255, 224, 102, 0.2);
+        font-weight: 700;
+    }
+
+    /* Main Content */
+    .main-content {
+        flex-grow: 1;
+    }
+
+    /* Footer */
+    .main-footer {
+        background: linear-gradient(135deg, #00723F 0%, #1e7e34 100%);
+        color: #fff;
+        padding: 1.2rem 0;
+        box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Verde Primario */
+    .bg-verde-primario {
+        background: linear-gradient(135deg, #00723F 0%, #1e7e34 100%);
+    }
+
+    /* Media Queries para Responsividad */
+    @@media (max-width: 768px) {
+        .logo-uabc,
+        .logo-fiad {
+            width: 45px;
+            height: 65px;
+        }
+
+        .uabc-title {
+            font-size: 1.1rem;
+        }
+
+        .uabc-subtitle {
+            font-size: 0.9rem;
+        }
+
+        .nav-links {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 0.8rem;
+        }
+
+        .nav-link-custom {
+            font-size: 1.1rem;
+            padding: 0.5rem 1rem;
+            text-align: center;
+        }
+    }
+</style>
+
+@code {
+    [Inject]
+    private NavigationManager NavigationManager { get; set; }
+    
+    [Inject]
+    private UsuarioServicios UsuarioServicios { get; set; }
+    
+    // Determina si el usuario está autenticado
+    private bool EstaAutenticado => UsuarioSesionService.IdUsuario > 0;
+    
+    // Método para cerrar la sesión
+    private void CerrarSesion()
+    {
+        UsuarioServicios.CerrarSesion();
+        NavigationManager.NavigateTo("/login", true);
+    }
+    
+    // Método para obtener el nombre del rol según su ID
+    private string ObtenerNombreRol(int idRol)
+    {
+        return idRol switch
+        {
+            1 => "Docente",
+            2 => "Administrador",
+            3 => "Alumno",
+            _ => "Usuario"
+        };
+    }
+}

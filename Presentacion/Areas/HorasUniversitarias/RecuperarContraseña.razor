@@ -1,0 +1,114 @@
+﻿@page "/RecuperarContraseña"
+@using Servicios.Repositorios.HoraUniversitaria
+@inject UsuarioServicios UsuarioServicios
+@inject NavigationManager NavigationManager
+@inject NavigationManager NavigationManager
+<!-- Estilos base tomados de /login -->
+<style>
+    .bg-verde-primario {
+    background: linear-gradient(135deg, #00723F 0%, #1e7e34 100%);
+    }
+
+    /* Estilos adicionales para consistencia visual */
+    .card {
+    border: none;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    border-radius: 0.75rem;
+    }
+
+    .card-header {
+    background-color: #28a745; /* Fondo usado en el login para la tarjeta de datos de sesión */
+    color: white;
+    text-align: center;
+    padding: 15px;
+    border-radius: 0.75rem 0.75rem 0 0;
+    }
+
+    .btn-success {
+    background-color: #00723F;
+    border-color: #00723F;
+    transition: all 0.2s ease;
+    }
+
+    .btn-success:hover {
+    background-color: #1e7e34;
+    border-color: #1e7e34;
+    }
+</style>
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-header bg-verde-primario text-white">
+                    <h3 class="mb-0">Recuperar Contraseña</h3>
+                </div>
+                <div class="card-body">
+
+                    
+                        <!-- ETAPA 1: SOLICITAR CÓDIGO -->
+                        <p class="text-muted mb-4">
+                            Ingresa tu correo electrónico para enviarte un código de verificación.
+                        </p>
+
+                        <div class="mb-3">
+                            <label class="form-label">Correo electrónico</label>
+                            <input type="email" @bind="correo" class="form-control" placeholder="ejemplo@universidad.edu" />
+                        </div>
+
+                        @if (!string.IsNullOrEmpty(mensajeError))
+                        {
+                            <div class="alert alert-danger">@mensajeError</div>
+                        }
+                        @if (!string.IsNullOrEmpty(mensajeExito))
+                        {
+                            <div class="alert alert-success">@mensajeExito</div>
+                        }
+
+                        <button @onclick="SolicitarCodigo" class="btn btn-success w-100">
+                            <i class="bi bi-envelope-fill me-2"></i>Enviar Código
+                        </button>
+                    
+
+                    <div class="mt-4 text-center">
+                        <a href="/login" class="text-muted small">Volver a Iniciar Sesión</a>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string correo = string.Empty;
+    private string codigoVerificacion = string.Empty;
+    private string nuevaContraseña = string.Empty;
+    private string confirmarContraseña = string.Empty;
+    private string mensajeError = string.Empty;
+    private string mensajeExito = string.Empty;
+
+ 
+    private async Task SolicitarCodigo()
+    {
+        mensajeError = string.Empty;
+        mensajeExito = string.Empty;
+
+        if (string.IsNullOrWhiteSpace(correo) || !correo.Contains("@"))
+        {
+            mensajeError = "Por favor, ingresa un correo electrónico válido.";
+            return;
+        }
+
+        var res = await UsuarioServicios.SolicitudRecuperarContraseña(correo);
+
+        if(res.Resultado == false)
+        {
+            mensajeError = res.Mensajes[0];
+            return;
+        }
+
+        mensajeExito = res.Mensajes[0];
+        return;
+    }
+}

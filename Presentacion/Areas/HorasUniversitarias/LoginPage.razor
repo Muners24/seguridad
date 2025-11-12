@@ -1,0 +1,189 @@
+@page "/login"
+@using Servicios.Repositorios.HoraUniversitaria
+@inject UsuarioServicios UsuarioServicios
+@inject NavigationManager NavigationManager
+@inject UsuarioSesionService UsuarioSesionService
+
+<style>
+    .bg-verde-primario {
+        background: linear-gradient(135deg, #00723F 0%, #1e7e34 100%);
+    }
+</style>
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow">                <div class="card-header bg-verde-primario text-white">
+                    <h3 class="mb-0">Iniciar Sesión</h3>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Correo electrónico</label>
+                        <input type="email" @bind="correo" class="form-control" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Contraseña</label>
+                        <input type="password" @bind="contraseña" class="form-control" />
+                    </div>
+                    @if (!string.IsNullOrEmpty(mensajeError))
+                    {
+                        <div class="alert alert-danger">@mensajeError</div>
+                    }
+                    <button @onclick="IniciarSesion" class="btn btn-success w-100">
+                        <i class="bi bi-box-arrow-in-right me-2"></i>Iniciar Sesión
+                    </button>
+
+                    <div class="mt-4 text-center">
+                        <a href="/RecuperarContraseña" class="text-muted small">¿Olvidaste tu contraseña?</a>
+                    </div>
+                </div>
+            </div>
+            
+            @if (mostrarDatosSesion)
+            {
+                <div class="card mt-4">
+                    <div class="card-header bg-success text-white">
+                        <h4>Datos de Sesión Actual</h4>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>ID Usuario:</strong> @UsuarioSesionService.IdUsuario</p>
+                        <p><strong>Nombre:</strong> @UsuarioSesionService.Nombre</p>
+                        <p><strong>Correo:</strong> @UsuarioSesionService.Correo</p>
+                        <p><strong>Rol:</strong> @ObtenerNombreRol(UsuarioSesionService.IdRol)</p>
+                        <p>
+                            <strong>Tipo:</strong>
+                            @if (UsuarioSesionService.EsDocente) { <span>Docente</span> }
+                            @if (UsuarioSesionService.EsAdmin) { <span>Administrador</span> }
+                            @if (UsuarioSesionService.EsAlumno) { <span>Alumno</span> }
+                        </p>
+                        <button @onclick="CerrarSesion" class="btn btn-danger">Cerrar Sesión</button>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private string correo = string.Empty;
+    private string contraseña = string.Empty;
+    private string mensajeError = string.Empty;
+    private bool mostrarDatosSesion = false;
+
+    private async Task IniciarSesion()
+    {
+        var resultado = await UsuarioServicios.Login(correo, contraseña);
+        
+        if (resultado.Resultado)
+        {
+            mensajeError = string.Empty;
+            mostrarDatosSesion = true;
+            
+            NavigationManager.NavigateTo("/HoraUniversitaria"); // Redirige a la página principal
+            // Puedes redirigir a la página principal o a otra página según el rol
+            // Por ejemplo:
+            // if (UsuarioSesionService.EsAdmin)
+            // {
+            //     NavigationManager.NavigateTo("/admin/dashboard");
+            // }
+            // else if (UsuarioSesionService.EsDocente)
+            // {
+            //     NavigationManager.NavigateTo("/docente/actividades");
+            // }
+            // else if (UsuarioSesionService.EsAlumno)
+            // {
+            //     NavigationManager.NavigateTo("/alumno/dashboard");
+            // }
+        }
+        else
+        {
+            mensajeError = string.Join(", ", resultado.Mensajes);
+            mostrarDatosSesion = false;
+        }
+    }
+    
+    private void CerrarSesion()
+    {
+        UsuarioServicios.CerrarSesion();
+        mostrarDatosSesion = false;
+        correo = string.Empty;
+        contraseña = string.Empty;
+    }
+    
+    private string ObtenerNombreRol(int idRol)
+    {
+        return idRol switch
+        {
+            1 => "Docente",
+            2 => "Administrador",
+            3 => "Alumno",
+            _ => "Desconocido"
+        };
+    }
+}
+
+<style>
+
+    .card {
+        border: none;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .card-header {
+        background-color: #28a745; /* Green header */
+        color: white;
+        text-align: center;
+        padding: 15px;
+        border-radius: 0.25rem 0.25rem 0 0;
+    }
+
+    .card-body {
+        padding: 20px;
+    }
+
+    .form-label {
+        font-weight: 500;
+        color: #333;
+    }
+
+    .form-control {
+        border-radius: 0.25rem;
+        border: 1px solid #ced4da;
+    }
+
+    .btn-primary {
+        background-color: #28a745; /* Green button */
+        border-color: #28a745;
+    }
+
+    .btn-primary:hover {
+        background-color: #1e7e34; /* Darker green on hover */
+        border-color: #1e7e34;
+    }
+
+    .alert-danger {
+        background-color: #f8d7da;
+        color: #721c24;
+        border-color: #f5c6cb;
+        padding: 10px;
+        border-radius: 0.25rem;
+    }
+
+    .mt-4 {
+        margin-top: 2rem !important;
+    }
+
+    .bg-success {
+        background-color: #28a745 !important; /* Green success background */
+    }
+
+    .btn-danger {
+        background-color: #dc3545;
+        border-color: #dc3545;
+    }
+
+    .btn-danger:hover {
+        background-color: #c82333;
+        border-color: #c82333;
+    }
+</style>

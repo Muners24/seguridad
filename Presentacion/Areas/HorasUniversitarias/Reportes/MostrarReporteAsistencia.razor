@@ -1,0 +1,605 @@
+@page "/Reportes/Asistencia"
+@using Entidades.DTO.Reportes
+@using Entidades.Generales
+@using Servicios.Repositorios.Reportes
+@inject ReportesServicios ReportesServicios
+@inject NavigationManager Navigation
+@inject IJSRuntime JSRuntime
+
+<PageTitle>Reporte de Participación - Sistema de Horas Universitarias</PageTitle>
+
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                    <div>
+                        <h3 class="card-title mb-0">
+                            <i class="bi bi-people-fill me-2"></i>
+                            Reporte de Participación
+                        </h3>
+                        <p class="card-text mb-0 mt-2">
+                            Análisis detallado de participación e inscripciones en actividades de horas universitarias
+                        </p>
+                    </div>
+                    <div>
+                        <button class="btn btn-outline-light me-2" @onclick="ExportarReporte">
+                            <i class="bi bi-download me-1"></i>
+                            Exportar
+                        </button>
+                        <button class="btn btn-outline-light" @onclick="RegresarReportes">
+                            <i class="bi bi-arrow-left me-1"></i>
+                            Regresar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (Cargando)
+    {
+        <div class="row">
+            <div class="col-12 text-center py-5">
+                <div class="spinner-border text-success" role="status">
+                    <span class="visually-hidden">Cargando...</span>
+                </div>
+                <div class="mt-3">
+                    <h5>Cargando reporte de asistencia...</h5>
+                </div>
+            </div>
+        </div>
+    }
+    else if (Reportes == null || !Reportes.Any())
+    {
+        <div class="row">
+            <div class="col-12">
+                <div class="alert alert-warning" role="alert">
+                    <i class="bi bi-exclamation-triangle me-2"></i>
+                    No hay datos de asistencia disponibles para mostrar. Por favor, genere un reporte desde la página principal.
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <!-- Filtros de búsqueda y avanzados -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-light">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h5 class="card-title mb-0">
+                                <i class="bi bi-funnel me-2"></i>
+                                Filtros de Participación
+                            </h5>
+                            <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#filtrosAvanzadosParticipacion">
+                                <i class="bi bi-chevron-down"></i>
+                                Filtros Avanzados
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <!-- Filtros Básicos -->
+                        <div class="row align-items-end mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label">Buscar Actividad</label>
+                                <input type="text" class="form-control" @bind="FiltroActividad" @oninput="FiltrarDatos" placeholder="Nombre de la actividad...">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Modalidad</label>
+                                <select class="form-select" @bind="FiltroModalidad" @bind:after="FiltrarDatos">
+                                    <option value="">Todas las modalidades</option>
+                                    @foreach (var modalidad in ModalidadesDisponibles)
+                                    {
+                                        <option value="@modalidad">@modalidad</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Período</label>
+                                <select class="form-select" @bind="FiltroPeriodo" @bind:after="FiltrarDatos">
+                                    <option value="">Todos los períodos</option>
+                                    @foreach (var periodo in PeriodosDisponibles)
+                                    {
+                                        <option value="@periodo">@periodo</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <button class="btn btn-outline-secondary w-100" @onclick="LimpiarFiltros">
+                                    <i class="bi bi-arrow-clockwise me-1"></i>
+                                    Limpiar
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Filtros Avanzados Colapsables -->
+                        <div class="collapse" id="filtrosAvanzadosParticipacion">
+                            <div class="border-top pt-3">
+                                <EditForm Model="FiltrosAvanzados" OnValidSubmit="AplicarFiltrosAvanzados">
+                                    <div class="row g-3">
+                                        <div class="col-md-3">
+                                            <label class="form-label">Carrera</label>
+                                            <InputSelect @bind-Value="FiltrosAvanzados.Carrera" class="form-select">
+                                                <option value="">Todas las carreras</option>
+                                                @foreach (var carrera in CarrerasDisponibles)
+                                                {
+                                                    <option value="@carrera">@carrera</option>
+                                                }
+                                            </InputSelect>
+                                        </div>
+                                        <div class="col-md-2">
+                                            <label class="form-label">Semestre</label>
+                                            <InputSelect @bind-Value="FiltrosAvanzados.Semestre" class="form-select">
+                                                <option value="">Todos</option>
+                                                @foreach (var semestre in SemestresDisponibles)
+                                                {
+                                                    <option value="@semestre">@semestre</option>
+                                                }
+                                            </InputSelect>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="form-label">Docente Responsable</label>
+                                            <input type="text" class="form-control" @bind="FiltrosAvanzados.DocenteResponsable" placeholder="Nombre del docente...">
+                                        </div>
+                                        <div class="col-md-2">
+                                            <label class="form-label">Min. Inscritos</label>
+                                            <InputNumber @bind-Value="FiltrosAvanzados.MinimoInscritos" class="form-control" min="0" />
+                                        </div>
+                                        <div class="col-md-2">
+                                            <label class="form-label">Min. Diversidad</label>
+                                            <InputNumber @bind-Value="FiltrosAvanzados.MinimoDiversidad" class="form-control" min="1" max="10" />
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="form-label">Promedio Mín. Semestre</label>
+                                            <InputNumber @bind-Value="FiltrosAvanzados.MinimoParticipantes" class="form-control" min="1" max="10" step="0.1" />
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="form-label">Fecha Inicio</label>
+                                            <InputDate @bind-Value="FiltrosAvanzados.FechaInicio" class="form-control" />
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="form-label">Fecha Fin</label>
+                                            <InputDate @bind-Value="FiltrosAvanzados.FechaFin" class="form-control" />
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="form-label">Ordenar por</label>
+                                            <InputSelect @bind-Value="FiltrosAvanzados.OrdenarPor" class="form-select">
+                                                <option value="fecha">Fecha</option>
+                                                <option value="inscritos">Número de Inscritos</option>
+                                                <option value="diversidad">Diversidad de Carreras</option>
+                                                <option value="promedio_semestre">Promedio Semestre</option>
+                                                <option value="actividad">Nombre Actividad</option>
+                                            </InputSelect>
+                                        </div>
+                                        <div class="col-12">
+                                            <div class="d-flex gap-2">
+                                                <button type="submit" class="btn btn-success">
+                                                    <i class="bi bi-search me-2"></i>
+                                                    Aplicar Filtros Avanzados
+                                                </button>
+                                                <button type="button" class="btn btn-outline-secondary" @onclick="LimpiarFiltrosAvanzados">
+                                                    <i class="bi bi-x-circle me-2"></i>
+                                                    Limpiar Avanzados
+                                                </button>
+                                                <button type="button" class="btn btn-info" @onclick="ExportarFiltrado">
+                                                    <i class="bi bi-file-excel me-2"></i>
+                                                    Exportar Filtrado
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </EditForm>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Resumen General -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card bg-primary text-white">
+                    <div class="card-body text-center">
+                        <i class="bi bi-calendar-event display-6 mb-2"></i>
+                        <h4>@ReportesFiltrados.Count()</h4>
+                        <p class="mb-0">Actividades Totales</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-success text-white">
+                    <div class="card-body text-center">
+                        <i class="bi bi-people-fill display-6 mb-2"></i>                        <h4>@ReportesFiltrados.Sum(r => r.TotalInscritos)</h4>
+                        <p class="mb-0">Total Inscripciones</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-info text-white">
+                    <div class="card-body text-center">
+                        <i class="bi bi-person-check-fill display-6 mb-2"></i>
+                        <h4>@ReportesFiltrados.Sum(r => r.CarrerasParticipantes)</h4>
+                        <p class="mb-0">Carreras Diversas</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-warning text-white">
+                    <div class="card-body text-center">
+                        <i class="bi bi-speedometer display-6 mb-2"></i>
+                        <h4>@(ReportesFiltrados.Any() ? ReportesFiltrados.Average(r => r.PromedioSemestreParticipantes).ToString("F1") : "0")</h4>
+                        <p class="mb-0">Promedio Semestre</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Lista de Actividades -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-light">
+                        <h5 class="card-title mb-0">
+                            <i class="bi bi-list-task me-2"></i>
+                            Detalle de Participación por Actividad
+                        </h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>Actividad</th>
+                                        <th class="text-center">Fecha</th>
+                                        <th class="text-center">Modalidad</th>
+                                        <th class="text-center">Inscritos</th>
+                                        <th class="text-center">Carreras Div.</th>
+                                        <th class="text-center">Prom. Semestre</th>
+                                        <th class="text-center">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var reporte in ReportesFiltrados)
+                                    {
+                                        <tr>                                            <td>
+                                                <div>
+                                                    <strong>@reporte.NombreActividad</strong>
+                                                    <br><small class="text-muted">@reporte.DocenteResponsable</small>
+                                                    <br><small class="text-muted">@reporte.LugarAsignado</small>
+                                                </div>
+                                            </td>
+                                            <td class="text-center">
+                                                <span class="badge bg-secondary">
+                                                    @reporte.FechaActividad.ToString("dd/MM/yyyy")
+                                                </span>
+                                                <br><small>@reporte.Horario</small>
+                                            </td>
+                                            <td class="text-center">
+                                                <span class="badge @(reporte.Modalidad == "Presencial" ? "bg-success" : reporte.Modalidad == "Virtual" ? "bg-info" : "bg-warning")">
+                                                    @reporte.Modalidad
+                                                </span>
+                                            </td>                                            <td class="text-center">
+                                                <span class="badge bg-primary fs-6">@reporte.TotalInscritos</span>
+                                            </td>
+                                            <td class="text-center">
+                                                <span class="badge bg-success fs-6">@reporte.CarrerasParticipantes</span>
+                                            </td>
+                                            <td class="text-center">
+                                                <span class="badge @(reporte.PromedioSemestreParticipantes >= 7 ? "bg-success" : reporte.PromedioSemestreParticipantes >= 5 ? "bg-warning" : "bg-info") fs-6">
+                                                    @reporte.PromedioSemestreParticipantes.ToString("F1")
+                                                </span>
+                                            </td>
+                                            <td class="text-center">
+                                                <button class="btn btn-sm btn-outline-primary" @onclick="() => MostrarDetalleActividad(reporte)">
+                                                    <i class="bi bi-eye me-1"></i>
+                                                    Ver Detalle
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal de Detalle -->
+        @if (ActividadSeleccionada != null)
+        {
+            <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+                <div class="modal-dialog modal-lg">
+                    <div class="modal-content">
+                        <div class="modal-header bg-success text-white">
+                            <h5 class="modal-title">
+                                <i class="bi bi-person-lines-fill me-2"></i>
+                                Detalle de Asistencia: @ActividadSeleccionada.NombreActividad
+                            </h5>
+                            <button type="button" class="btn-close" @onclick="CerrarDetalle"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <strong>Fecha:</strong> @ActividadSeleccionada.FechaActividad.ToString("dd/MM/yyyy")
+                                </div>
+                                <div class="col-md-6">
+                                    <strong>Horario:</strong> @ActividadSeleccionada.Horario
+                                </div>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <strong>Modalidad:</strong> @ActividadSeleccionada.Modalidad
+                                </div>
+                                <div class="col-md-6">
+                                    <strong>Lugar:</strong> @ActividadSeleccionada.LugarAsignado
+                                </div>
+                            </div>
+                            
+                            <h6 class="mt-4 mb-3">Lista de Asistencia</h6>
+                            <div class="table-responsive">
+                                <table class="table table-sm table-striped">
+                                    <thead class="table-light">                                        <tr>
+                                            <th>Matrícula</th>
+                                            <th>Nombre del Estudiante</th>
+                                            <th>Carrera</th>
+                                            <th class="text-center">Estado</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var alumno in ActividadSeleccionada.DetalleAsistencia.OrderBy(a => a.Matricula))
+                                        {
+                                            <tr>
+                                                <td>@alumno.Matricula</td>
+                                                <td>@alumno.NombreCompleto</td>
+                                                <td>@alumno.Carrera</td>
+                                                <td class="text-center">
+                                                    @if (alumno.Asistio)
+                                                    {
+                                                        <span class="badge bg-success">
+                                                            <i class="bi bi-check-circle me-1"></i>
+                                                            Asistió
+                                                        </span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge bg-danger">
+                                                            <i class="bi bi-x-circle me-1"></i>
+                                                            No Asistió
+                                                        </span>
+                                                    }
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" @onclick="CerrarDetalle">Cerrar</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    }
+</div>
+
+<style>
+    .card-hover {
+        transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+    }
+
+    .card-hover:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.15) !important;
+    }
+
+    .badge {
+        font-size: 0.85rem !important;
+    }
+
+    .modal.show {
+        display: block !important;
+    }
+</style>
+
+@code {
+    private List<ReporteAsistenciaDTO>? Reportes;
+    private List<ReporteAsistenciaDTO> ReportesFiltrados = new();
+    private bool Cargando = false;
+    private ReporteAsistenciaDTO? ActividadSeleccionada;
+
+    // Filtros básicos
+    private string FiltroActividad = "";
+    private string FiltroModalidad = "";
+    private string FiltroPeriodo = "";
+
+    // Filtros avanzados
+    private FiltrosReporteDTO FiltrosAvanzados = new();
+
+    // Datos para los dropdowns
+    private List<string> CarrerasDisponibles = new();
+    private List<string> ModalidadesDisponibles = new();
+    private List<string> PeriodosDisponibles = new();
+    private List<string> FacultadesDisponibles = new();
+    private List<int> SemestresDisponibles = new();    private decimal PromedioSemestreGeneral
+    {
+        get
+        {
+            if (!ReportesFiltrados.Any()) return 0;
+            return ReportesFiltrados.Average(r => r.PromedioSemestreParticipantes);
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarDatosIniciales();
+        await CargarReporte();
+    }
+
+    private async Task CargarDatosIniciales()
+    {
+        try
+        {
+            CarrerasDisponibles = await ReportesServicios.ObtenerCarrerasDisponibles();
+            ModalidadesDisponibles = await ReportesServicios.ObtenerModalidadesDisponibles();
+            PeriodosDisponibles = await ReportesServicios.ObtenerPeriodosDisponibles();
+            FacultadesDisponibles = await ReportesServicios.ObtenerFacultadesDisponibles();
+            SemestresDisponibles = await ReportesServicios.ObtenerSemestresDisponibles();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error al cargar datos iniciales: {ex.Message}");
+        }
+    }    private async Task CargarReporte()
+    {
+        try
+        {
+            Cargando = true;
+            
+            // Cargar datos reales desde el servicio
+            var filtros = new FiltrosReporteDTO(); // En una implementación completa, estos filtros vendrían de parámetros de navegación
+            var resultado = await ReportesServicios.GenerarReporteAsistencia(filtros);
+            
+            if (resultado.Resultado && resultado.Entidad != null)
+            {
+                Reportes = resultado.Entidad;
+            }
+            else
+            {
+                Reportes = new List<ReporteAsistenciaDTO>();
+                Console.WriteLine($"Error al cargar reporte: {string.Join(", ", resultado.Mensajes)}");
+            }
+
+            ReportesFiltrados = Reportes.ToList();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error al cargar reporte: {ex.Message}");
+        }
+        finally
+        {
+            Cargando = false;
+        }
+    }
+
+    private void FiltrarDatos()
+    {
+        if (Reportes == null) return;        ReportesFiltrados = Reportes.Where(r =>
+            (string.IsNullOrEmpty(FiltroActividad) || r.NombreActividad.Contains(FiltroActividad, StringComparison.OrdinalIgnoreCase)) &&
+            (string.IsNullOrEmpty(FiltroModalidad) || r.Modalidad == FiltroModalidad)
+        ).ToList();
+
+        StateHasChanged();
+    }
+
+    private void LimpiarFiltros()
+    {
+        FiltroActividad = "";
+        FiltroModalidad = "";
+        FiltroPeriodo = "";
+        FiltrarDatos();
+    }
+
+    private void MostrarDetalleActividad(ReporteAsistenciaDTO actividad)
+    {
+        ActividadSeleccionada = actividad;
+    }
+
+    private void CerrarDetalle()
+    {
+        ActividadSeleccionada = null;
+    }
+
+    private void RegresarReportes()
+    {
+        Navigation.NavigateTo("/Reportes");
+    }    private async Task AplicarFiltrosAvanzados()
+    {
+        await CargarReporteConFiltros();
+    }
+
+    private void LimpiarFiltrosAvanzados()
+    {
+        FiltrosAvanzados = new FiltrosReporteDTO();
+        InvokeAsync(CargarReporte);
+    }
+
+    private async Task CargarReporteConFiltros()
+    {
+        try
+        {
+            Cargando = true;
+            
+            var resultado = await ReportesServicios.GenerarReporteAsistencia(FiltrosAvanzados);
+            
+            if (resultado.Resultado && resultado.Entidad != null)
+            {
+                Reportes = resultado.Entidad;
+            }
+            else
+            {
+                Reportes = new List<ReporteAsistenciaDTO>();
+                Console.WriteLine($"Error al cargar reporte: {string.Join(", ", resultado.Mensajes)}");
+            }
+
+            ReportesFiltrados = Reportes.ToList();
+            FiltrarDatos(); // Aplicar también filtros básicos
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error al cargar reporte: {ex.Message}");
+        }
+        finally
+        {
+            Cargando = false;
+        }
+    }
+
+    private async Task ExportarFiltrado()
+    {
+        try
+        {
+            // Exportar con los filtros aplicados
+            var contenido = await ReportesServicios.ExportarAsistenciaAExcel(FiltrosAvanzados);
+            var nombreArchivo = $"Participacion_Filtrado_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx";
+            
+            // Implementar descarga del archivo Excel
+            await JSRuntime.InvokeVoidAsync("downloadFile", nombreArchivo, Convert.ToBase64String(contenido));
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error al exportar filtrado: {ex.Message}");
+        }
+    }
+
+    private async Task ExportarReporte()
+    {
+        try
+        {
+            if (Reportes != null && Reportes.Any())
+            {
+                var filtros = new FiltrosReporteDTO();
+                var nombreArchivo = ReportesServicios.GenerarNombreArchivo("Asistencia", filtros);
+                
+                // Construir URL del endpoint
+                var url = "/api/reportes/descargar-asistencia";
+                
+                // Abrir enlace de descarga en nueva ventana
+                await JSRuntime.InvokeVoidAsync("open", url, "_blank");
+                
+                // Mostrar mensaje de éxito
+                await JSRuntime.InvokeVoidAsync("mostrarMensajeDescarga", $"Descargando {nombreArchivo}.xlsx...");
+            }
+        }
+        catch (Exception ex)
+        {
+            await JSRuntime.InvokeVoidAsync("alert", $"Error al exportar: {ex.Message}");
+        }
+    }
+}
